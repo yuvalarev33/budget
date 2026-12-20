@@ -98,6 +98,14 @@ main.wide{max-width:1180px}
 .entry .s{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry .amt{font-weight:700}
 .entry .amt.inc{color:var(--good)}
+.rec-mark{font-size:12px}
+.rec-box{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:12px;margin:2px 0 12px;cursor:pointer}
+.rec-box input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none;margin:1px 0 0}
+.rec-box.on{border-color:var(--brand);background:var(--brand-soft)}
+.rec-box .rt{font-weight:700}
+.rec-info{border:1px solid var(--brand);background:var(--brand-soft);border-radius:14px;padding:12px;margin:2px 0 12px}
+.rec-info label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.rec-info input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
 .empty{color:var(--ink2);text-align:center;padding:18px 8px;font-size:14px}
 
 /* period nav */
@@ -278,12 +286,60 @@ const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+pad(d.ge
 
 let S = loadState();
 function loadState(){
-  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(s && Array.isArray(s.cats)) return Object.assign({entries:[],syncUrl:'',lastSync:0,catsUpdatedAt:0,last:{}}, s); }catch(e){}
-  return {cats:defaultCats(), catsUpdatedAt:0, entries:[], syncUrl:'', lastSync:0, last:{}};
+  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(s && Array.isArray(s.cats)) return Object.assign({entries:[],recurring:[],syncUrl:'',lastSync:0,catsUpdatedAt:0,last:{}}, s); }catch(e){}
+  return {cats:defaultCats(), catsUpdatedAt:0, entries:[], recurring:[], syncUrl:'', lastSync:0, last:{}};
 }
 function saveState(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){ toast('שגיאה בשמירה במכשיר'); } }
 
 const live = () => S.entries.filter(e => !e.deleted);
+
+/* ================= תנועות חוזרות ================= */
+// תבנית חוזרת יוצרת תנועה בכל חודש, מחודש ההתחלה ועד החודש הנוכחי.
+// לכל חודש יש מזהה קבוע (<תבנית>_<YYYY-MM>), כך שאין כפילויות בין מכשירים,
+// ותנועה שנמחקה בחודש מסוים לא חוזרת.
+const ymOf = d => d.slice(0,7);
+function curYM(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1); }
+function nextYM(s){ let [y,m]=s.split('-').map(Number); m++; if(m>12){m=1;y++;} return y+'-'+pad(m); }
+function prevYM(s){ let [y,m]=s.split('-').map(Number); m--; if(m<1){m=12;y--;} return y+'-'+pad(m); }
+function ymLabel(s){ const [y,m]=s.split('-').map(Number); return MONTHS[m-1]+' '+y; }
+const recOf = id => (S.recurring||[]).find(r=>r.id===id);
+const isFixedGroup = g => !!g && (g.id==='fixed' || /קבוע/.test(g.name));
+function applyRecurring(){
+  if(!Array.isArray(S.recurring)) S.recurring=[];
+  const ids=new Set(S.entries.map(e=>e.id)); const cur=curYM(); const t=Date.now(); let added=0;
+  for(const r of S.recurring){
+    if(r.deleted) continue;
+    const end = r.endYM && r.endYM<cur ? r.endYM : cur;
+    let k=r.startYM, guard=0;
+    while(k<=end && guard++<600){
+      const id=r.id+'_'+k;
+      if(!ids.has(id)){
+        const [y,m]=k.split('-').map(Number); const day=Math.min(r.day, new Date(y,m,0).getDate());
+        // updatedAt נמוך בכוונה: עריכה או מחיקה אמיתיות במכשיר אחר תמיד גוברות
+        S.entries.push({id, recurringId:r.id, type:r.type, groupId:r.groupId, item:r.item, amount:r.amount, date:k+'-'+pad(day), note:r.note||'', createdAt:t, updatedAt:1, deleted:false});
+        ids.add(id); added++;
+      }
+      k=nextYM(k);
+    }
+  }
+  if(added) saveState();
+  return added;
+}
+function stopRecurring(r, lastYM){
+  const t=Date.now();
+  r.endYM=lastYM; r.updatedAt=t;
+  S.entries.forEach(e=>{ if(e.recurringId===r.id && !e.deleted && ymOf(e.date)>lastYM){ e.deleted=true; e.updatedAt=t; } });
+}
+function mergeRecurring(list){
+  if(!Array.isArray(S.recurring)) S.recurring=[];
+  const map=new Map(S.recurring.map(r=>[r.id,r]));
+  for(const x of list||[]){
+    if(!x||!x.id||!/^\d{4}-\d{2}$/.test(String(x.startYM))) continue;
+    const c=map.get(x.id);
+    if(!c || (+x.updatedAt||0)>(c.updatedAt||0)) map.set(x.id,{id:String(x.id), type:x.type==='income'?'income':'expense', groupId:String(x.groupId||''), item:String(x.item||''), amount:+x.amount||0, day:Math.min(31,Math.max(1,+x.day||1)), startYM:String(x.startYM), endYM:x.endYM?String(x.endYM):null, note:String(x.note||''), updatedAt:+x.updatedAt||0, deleted:x.deleted===true});
+  }
+  S.recurring=[...map.values()];
+}
 const groupOf = id => S.cats.find(g => g.id === id);
 function kindOf(e){ if(e.type==='income') return 'income'; const g=groupOf(e.groupId); return g ? g.kind : 'need'; }
 function groupName(id){ const g=groupOf(id); return g ? g.name : 'קטגוריה שנמחקה'; }
@@ -362,7 +418,7 @@ function entryRow(e){
   const sign = e.type==='income' ? '+' : '';
   return `<button class="entry" type="button" data-edit="${esc(e.id)}">
     <span class="badge ${KIND[k].cls}">${esc(KIND[k].label.slice(0,1))}</span>
-    <span class="mid"><div class="t">${esc(e.item)}</div><div class="s">${esc(groupName(e.groupId))} · ${fmtDate(e.date)}${e.note?' · '+esc(e.note):''}</div></span>
+    <span class="mid"><div class="t">${esc(e.item)}${e.recurringId?' <span class="rec-mark" title="חוזר כל חודש">🔁</span>':''}</div><div class="s">${esc(groupName(e.groupId))} · ${fmtDate(e.date)}${e.note?' · '+esc(e.note):''}</div></span>
     <span class="amt ${e.type==='income'?'inc':''}">${sign}${M(e.amount)}</span>
   </button>`;
 }
@@ -640,11 +696,14 @@ function barPath(x,y,w,h,r){ if(h<=0) return ''; r=Math.min(r,h,w/2); return `M$
 let F = null;
 function openForm(type, entry){
   if(entry){
-    F = {id:entry.id, type:entry.type, groupId:entry.groupId, item:entry.item, amount:String(entry.amount), date:entry.date, note:entry.note||'', adding:false};
+    const r = entry.recurringId ? recOf(entry.recurringId) : null;
+    F = {id:entry.id, type:entry.type, groupId:entry.groupId, item:entry.item, amount:String(entry.amount), date:entry.date, note:entry.note||'', adding:false,
+         recurringId: r && !r.deleted ? r.id : null, recurring:false, recTouched:true, recAll:true};
   }else{
     const lastG = S.last && S.last[type];
     const g = groupOf(lastG) && groupOf(lastG).type===type ? lastG : (S.cats.find(c=>c.type===type)||{}).id;
-    F = {id:null, type, groupId:g, item:null, amount:'', date: defaultDate(), note:'', adding:false};
+    F = {id:null, type, groupId:g, item:null, amount:'', date: defaultDate(), note:'', adding:false,
+         recurringId:null, recurring:isFixedGroup(groupOf(g)), recTouched:false, recAll:true};
   }
   drawForm();
   document.getElementById('overlay').classList.add('show');
@@ -687,6 +746,7 @@ function drawForm(){
       <label class="field"><span>תאריך</span><input class="input" type="date" id="fDate" value="${esc(F.date)}"></label>
       <label class="field"><span>הערה (לא חובה)</span><input class="input" id="fNote" value="${esc(F.note)}" maxlength="80"></label>
     </div>
+    ${recHtml()}
     <div id="fErr" class="neg small" style="min-height:18px;margin-bottom:6px"></div>
     <button class="btn primary block" type="button" data-save style="padding:14px;font-size:17px">${F.id?'שמירת שינויים':'שמירה'}</button>
     <div class="btn-row" style="margin-top:8px">
@@ -695,10 +755,30 @@ function drawForm(){
     </div>`;
   if(F.adding){ const ni=document.getElementById('newItem'); ni.focus(); ni.addEventListener('keydown',e=>{ if(e.key==='Enter') addItemFromForm(); }); }
 }
+function recHtml(){
+  if(F.recurringId){
+    const r=recOf(F.recurringId);
+    const stopped = r.endYM && r.endYM<=curYM();
+    return `<div class="rec-info">
+      <div><b>🔁 תנועה חוזרת</b> <span class="muted small">· כל חודש מאז ${ymLabel(r.startYM)}${r.endYM?' עד '+ymLabel(r.endYM):''}</span></div>
+      ${stopped?'':`<label><input type="checkbox" id="fRecAll" ${F.recAll?'checked':''}> לעדכן את השינוי גם לחודשים הבאים</label>
+      <button class="btn danger" type="button" data-stoprec style="padding:8px 12px;font-size:14px">הפסקה: לא לרשום יותר מהחודש הבא</button>`}
+    </div>`;
+  }
+  return `<label class="rec-box ${F.recurring?'on':''}"><input type="checkbox" id="fRec" ${F.recurring?'checked':''}>
+    <span><span class="rt">חוזר כל חודש</span><br><span class="muted small">${F.id?'להפוך לתנועה קבועה שתירשם':'יירשם אוטומטית'} גם בכל החודשים הבאים, באותו יום בחודש</span></span></label>`;
+}
 function syncFormFields(){
   const a=document.getElementById('fAmount'), d=document.getElementById('fDate'), n=document.getElementById('fNote');
+  const rc=document.getElementById('fRec'), ra=document.getElementById('fRecAll');
   if(a) F.amount=a.value; if(d) F.date=d.value; if(n) F.note=n.value;
+  if(rc) F.recurring=rc.checked; if(ra) F.recAll=ra.checked;
 }
+document.getElementById('sheet').addEventListener('change', e=>{
+  if(!F) return;
+  if(e.target.id==='fRec'){ F.recurring=e.target.checked; F.recTouched=true; e.target.closest('.rec-box').classList.toggle('on', F.recurring); }
+  if(e.target.id==='fRecAll') F.recAll=e.target.checked;
+});
 function addItemFromForm(){
   const v=(document.getElementById('newItem').value||'').trim();
   if(!v) return;
@@ -710,7 +790,12 @@ document.getElementById('sheet').addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t||!F) return;
   syncFormFields();
   if(t.dataset.type){ if(F.type!==t.dataset.type){ F.type=t.dataset.type; const lg=S.last&&S.last[F.type]; F.groupId = (groupOf(lg)&&groupOf(lg).type===F.type)?lg:(S.cats.find(c=>c.type===F.type)||{}).id; F.item=null; F.adding=false; } drawForm(); }
-  else if(t.dataset.g){ if(F.groupId!==t.dataset.g){ F.groupId=t.dataset.g; F.item=null; F.adding=false; } drawForm(); }
+  else if(t.dataset.g){ if(F.groupId!==t.dataset.g){ F.groupId=t.dataset.g; F.item=null; F.adding=false; if(!F.recTouched) F.recurring=isFixedGroup(groupOf(F.groupId)); } drawForm(); }
+  else if('stoprec' in t.dataset){
+    const r=recOf(F.recurringId); const last=ymOf(F.date)>curYM()?ymOf(F.date):curYM();
+    if(!confirm(`להפסיק לרשום את "${r.item}" אוטומטית? מה שכבר נרשם עד ${ymLabel(last)} יישאר.`)) return;
+    stopRecurring(r, last); saveState(); closeForm(); render(); scheduleSync(); toast('התנועה החוזרת הופסקה');
+  }
   else if(t.dataset.item!=null){ F.item=t.dataset.item; drawForm(); const a=document.getElementById('fAmount'); if(a && !a.value) a.focus(); }
   else if('additem' in t.dataset){ F.adding=true; drawForm(); }
   else if('saveitem' in t.dataset){ addItemFromForm(); }
@@ -731,20 +816,40 @@ function saveForm(){
   if(!(amount>0)) return err.textContent='הזיני סכום';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)) return err.textContent='בחרי תאריך';
   const t=Date.now();
-  if(F.id){
+  const fields = {type:F.type, groupId:F.groupId, item:F.item, amount, note:F.note.trim()};
+  const newRec = () => {
+    const r = Object.assign({id:'r'+uid(), day:+F.date.slice(8,10), startYM:ymOf(F.date), endYM:null, updatedAt:t, deleted:false}, fields);
+    S.recurring.push(r); applyRecurring(); return r;
+  };
+  let msg;
+  if(F.id && F.recurringId){
     const e=S.entries.find(x=>x.id===F.id);
-    Object.assign(e,{type:F.type, groupId:F.groupId, item:F.item, amount, date:F.date, note:F.note.trim(), updatedAt:t});
+    Object.assign(e, fields, {date:F.date, updatedAt:t});
+    const r=recOf(F.recurringId);
+    if(F.recAll && !(r.endYM && r.endYM<=curYM())){
+      // השינוי חל מהחודש הזה והלאה: על התבנית ועל חודשים שכבר נרשמו אחרי החודש הזה
+      Object.assign(r, fields, {day:+F.date.slice(8,10), updatedAt:t});
+      const from=ymOf(e.date);
+      S.entries.forEach(x=>{ if(x!==e && x.recurringId===r.id && !x.deleted && ymOf(x.date)>from) Object.assign(x, fields, {updatedAt:t}); });
+      msg='עודכן מהחודש הזה והלאה';
+    }else msg='עודכן רק בחודש הזה';
+  }else if(F.id){
+    const e=S.entries.find(x=>x.id===F.id);
+    if(F.recurring){ e.deleted=true; e.updatedAt=t; newRec(); msg='מעכשיו התנועה נרשמת כל חודש 🔁'; }
+    else { Object.assign(e, fields, {date:F.date, updatedAt:t}); msg='התנועה עודכנה'; }
+  }else if(F.recurring){
+    newRec(); msg=`נשמר כתנועה חוזרת 🔁: ${F.item} ${money(amount)} כל חודש`;
   }else{
-    S.entries.push({id:uid(), type:F.type, groupId:F.groupId, item:F.item, amount, date:F.date, note:F.note.trim(), createdAt:t, updatedAt:t, deleted:false});
+    S.entries.push(Object.assign({id:uid(), date:F.date, createdAt:t, updatedAt:t, deleted:false}, fields));
+    msg=`נשמר: ${F.item} ${money(amount)}`;
   }
   S.last = S.last||{}; S.last[F.type]=F.groupId;
-  const msg = F.id?'התנועה עודכנה':`נשמר: ${F.item} ${money(amount)}`;
   saveState(); closeForm(); render(); toast(msg); scheduleSync();
 }
 function deleteEntry(id){
   const e=S.entries.find(x=>x.id===id); if(!e) return;
   e.deleted=true; e.updatedAt=Date.now(); saveState(); render(); scheduleSync();
-  toast('התנועה נמחקה', 'ביטול', ()=>{ e.deleted=false; e.updatedAt=Date.now(); saveState(); render(); scheduleSync(); });
+  toast(e.recurringId?'נמחק רק מהחודש הזה':'התנועה נמחקה', 'ביטול', ()=>{ e.deleted=false; e.updatedAt=Date.now(); saveState(); render(); scheduleSync(); });
 }
 
 /* ================= אירועים כלליים ================= */
@@ -803,6 +908,11 @@ function renderSettings(){
       <div class="hint" id="syncInfo">${S.lastSync?'סנכרון אחרון: '+new Date(S.lastSync).toLocaleString('he-IL'):''}</div>
     </div>
     <div class="card">
+      <h2>🔁 תנועות חוזרות</h2>
+      <div class="hint">תנועות שנרשמות אוטומטית בכל חודש. כדי להוסיף אחת, מסמנים "חוזר כל חודש" בזמן ההזנה (בהוצאות קבועות זה מסומן מראש). כדי לשנות סכום, פותחים את התנועה של החודש ברשימה ועורכים.</div>
+      ${recList()}
+    </div>
+    <div class="card">
       <h2>גיבוי</h2>
       <div class="hint">קובץ גיבוי מאפשר להעביר את כל הנתונים למכשיר אחר, גם בלי סנכרון.</div>
       <div class="btn-row"><button class="btn" type="button" data-backup>הורדת גיבוי</button><button class="btn" type="button" data-restore>טעינת גיבוי</button></div>
@@ -812,8 +922,17 @@ function renderSettings(){
       <div class="hint"><b>אייפון:</b> בספארי, כפתור השיתוף ⬆ ← "הוספה למסך הבית".<br><b>אנדרואיד:</b> בכרום, תפריט ⋮ ← "הוספה למסך הבית".</div>
     </div>`;
 }
+function recList(){
+  const cur=curYM();
+  const act=(S.recurring||[]).filter(r=>!r.deleted && !(r.endYM && r.endYM<cur));
+  if(!act.length) return '<div class="muted small">אין עדיין תנועות חוזרות</div>';
+  return act.map(r=>`<div class="set-item"><span><b>${esc(r.item)}</b> <span class="muted small">· ${esc(groupName(r.groupId))} · ${r.type==='income'?'+':''}${money(r.amount)} · ב-${r.day} לחודש${r.endYM?' · עד '+ymLabel(r.endYM):''}</span></span>${r.endYM?'':`<button class="mini" type="button" data-stoprecid="${esc(r.id)}">הפסקה</button>`}</div>`).join('');
+}
 document.getElementById('v-settings').addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.stoprecid){ const r=recOf(t.dataset.stoprecid); if(!r) return;
+    if(!confirm(`להפסיק לרשום את "${r.item}" אוטומטית מהחודש הבא? מה שכבר נרשם יישאר.`)) return;
+    stopRecurring(r, curYM()); saveState(); renderSettings(); scheduleSync(); toast('התנועה החוזרת הופסקה'); return; }
   const box=t.closest('[data-gid]'); const g= box?groupOf(box.dataset.gid):null;
   if('addi' in t.dataset){ const inp=box.querySelector('[data-newi]'); const v=inp.value.trim(); if(!v) return; if(!g.items.includes(v)) g.items.push(v); touchCats(); renderSettings(); toast('הסעיף נוסף'); }
   else if(t.dataset.renamei!=null){ const i=+t.dataset.renamei, old=g.items[i]; const v=(prompt('שם חדש לסעיף', old)||'').trim(); if(!v||v===old) return;
@@ -830,7 +949,7 @@ document.getElementById('v-settings').addEventListener('click', e=>{
   else if('addg' in t.dataset){ const n=document.getElementById('newGName').value.trim(), k=document.getElementById('newGKind').value; if(!n) return;
     S.cats.push({id:'g'+uid(), type:k==='income'?'income':'expense', kind:k, name:n, items:[]}); touchCats(); renderSettings(); toast('הקטגוריה נוספה'); }
   else if('export' in t.dataset) exportExcel();
-  else if('backup' in t.dataset) downloadBlob(new Blob([JSON.stringify({app:'budget',v:1,cats:S.cats,catsUpdatedAt:S.catsUpdatedAt,entries:S.entries},null,1)],{type:'application/json'}), 'גיבוי-תקציב-'+todayStr()+'.json');
+  else if('backup' in t.dataset) downloadBlob(new Blob([JSON.stringify({app:'budget',v:2,cats:S.cats,catsUpdatedAt:S.catsUpdatedAt,entries:S.entries,recurring:S.recurring||[]},null,1)],{type:'application/json'}), 'גיבוי-תקציב-'+todayStr()+'.json');
   else if('restore' in t.dataset) document.getElementById('fileIn').click();
   else if('savesync' in t.dataset){ const u=document.getElementById('syncUrl').value.trim(); if(u && !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('הכתובת צריכה להתחיל ב-https://script.google.com'); S.syncUrl=u; saveState(); renderSettings(); if(u) sync(); else setSyncUi(); }
   else if('unsync' in t.dataset){ if(!confirm('לנתק את הסנכרון? הנתונים במכשיר נשארים.')) return; S.syncUrl=''; saveState(); renderSettings(); setSyncUi(); }
@@ -842,8 +961,9 @@ document.getElementById('fileIn').addEventListener('change', async e=>{
     const d=JSON.parse(await f.text());
     if(!Array.isArray(d.entries)||!Array.isArray(d.cats)) throw 0;
     if(!confirm(`לטעון ${d.entries.filter(x=>!x.deleted).length} תנועות מהגיבוי? הן ימוזגו עם מה שכבר יש במכשיר.`)) return;
-    mergeEntries(d.entries);
+    mergeEntries(d.entries); mergeRecurring(d.recurring);
     if((d.catsUpdatedAt||0)>=(S.catsUpdatedAt||0)){ S.cats=d.cats; S.catsUpdatedAt=Date.now(); }
+    applyRecurring();
     saveState(); render(); toast('הגיבוי נטען'); scheduleSync();
   }catch(err){ toast('הקובץ לא נראה כמו גיבוי של האפליקציה'); }
 });
@@ -852,7 +972,7 @@ function mergeEntries(list){
   for(const x of list||[]){
     if(!x||!x.id) continue;
     const c=map.get(x.id);
-    if(!c || (x.updatedAt||0)>(c.updatedAt||0)) map.set(x.id, {id:String(x.id), type:x.type==='income'?'income':'expense', groupId:String(x.groupId||''), item:String(x.item||''), amount:+x.amount||0, date:String(x.date||'').slice(0,10), note:String(x.note||''), createdAt:+x.createdAt||+x.updatedAt||0, updatedAt:+x.updatedAt||0, deleted:x.deleted===true||x.deleted==='TRUE'||x.deleted==='true'});
+    if(!c || (x.updatedAt||0)>(c.updatedAt||0)) map.set(x.id, {id:String(x.id), recurringId:x.recurringId?String(x.recurringId):undefined, type:x.type==='income'?'income':'expense', groupId:String(x.groupId||''), item:String(x.item||''), amount:+x.amount||0, date:String(x.date||'').slice(0,10), note:String(x.note||''), createdAt:+x.createdAt||+x.updatedAt||0, updatedAt:+x.updatedAt||0, deleted:x.deleted===true||x.deleted==='TRUE'||x.deleted==='true'});
   }
   S.entries=[...map.values()].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date));
 }
@@ -933,11 +1053,11 @@ async function sync(){
   syncing=true; setSyncUi('busy');
   try{
     const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(), 25000);
-    const res=await fetch(S.syncUrl,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({entries:S.entries, cats:S.cats, catsUpdatedAt:S.catsUpdatedAt||0}), signal:ctrl.signal, redirect:'follow'});
+    const res=await fetch(S.syncUrl,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({entries:S.entries, recurring:S.recurring||[], cats:S.cats, catsUpdatedAt:S.catsUpdatedAt||0}), signal:ctrl.signal, redirect:'follow'});
     clearTimeout(to);
     const d=await res.json();
     if(!d.ok) throw new Error(d.error||'שגיאה');
-    mergeEntries(d.entries);
+    mergeEntries(d.entries); mergeRecurring(d.recurring); applyRecurring();
     if(Array.isArray(d.cats) && d.cats.length && (d.catsUpdatedAt||0)>(S.catsUpdatedAt||0)){ S.cats=d.cats; S.catsUpdatedAt=d.catsUpdatedAt; }
     S.lastSync=Date.now(); saveState(); setSyncUi('ok');
     if(!F && !(document.activeElement && document.activeElement.matches('input,select'))) render();
@@ -945,12 +1065,17 @@ async function sync(){
   finally{ syncing=false; if(syncAgain){ syncAgain=false; scheduleSync(); } }
 }
 document.getElementById('syncPill').addEventListener('click', ()=>{ if(S.syncUrl) sync(); else setView('settings'); });
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') sync(); });
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState!=='visible') return;
+  // חודש חדש התחיל מאז הפתיחה האחרונה? לרשום את התנועות החוזרות שלו
+  if(applyRecurring() && !F) render();
+  sync();
+});
 
 /* ================= התחלה ================= */
 let rzT; let lastW = window.innerWidth;
 window.addEventListener('resize', ()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(V.view==='year' && window.innerWidth!==lastW){ lastW=window.innerWidth; render(); } }, 250); });
-setSyncUi(); render(); sync();
+applyRecurring(); setSyncUi(); render(); sync();
 </script>
 </body>
 </html>
