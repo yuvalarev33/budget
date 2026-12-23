@@ -3,259 +3,388 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#cbe4fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16324f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="התקציב שלי">
 <title>התקציב שלי</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Karantina:wght@700&display=swap">
 <style>
+/* הרעיון: ההכנסה של החודש היא כוס. צרכים ומותרות ממלאים אותה, ומה שנשאר ריק הוא מה שנשאר. */
 :root{
   color-scheme: light;
-  --bg:#f6f3ef; --surface:#ffffff; --surface2:#faf8f6; --ink:#191919; --ink2:#666666; --line:#e9e4de;
-  --brand:#0f766e; --brand-ink:#ffffff; --brand-soft:#e3f3f0;
+  --page:#ffffff; --tint:#f1f5fa; --ink:#14233b; --ink2:#5a6779; --line:#dbe3ed;
+  --hero:#cbe4fb; --hero-ink:#12304f; --hero-ink2:#3d5b7a; --glass:#ffffff; --gap:#ffffff; --rim:#12304f; --scrim:rgba(18,36,60,.5);
+  --act:#1c58b8; --act-ink:#ffffff; --act-soft:#e6effb;
+  --dot-ok:#0f9d4f; --dot-err:#d23b3b; --dot-busy:#c98a00;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
-  --good:#006c10; --bad:#c22f30; --grid:#e7e7e7; --axis:#c2c2c2;
-  --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.05);
-  --r:18px;
+  --need-bg:#d9f5ee; --need-ink:#00634f; --want-bg:#fdf0cc; --want-ink:#7a5200; --inc-bg:#dfecfc; --inc-ink:#1b5cae;
+  --good:#006c10; --bad:#c22f30; --grid:#e3e9f0; --axis:#b3bfce;
+  --display:"Karantina","Arial Narrow",Arial,sans-serif;
+  --text:"Assistant",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --gut:18px; --navh:58px; --dockh:66px; --safe:env(safe-area-inset-bottom);
 }
 @media (prefers-color-scheme: dark){
   :root{
     color-scheme: dark;
-    --bg:#0b0b0b; --surface:#191919; --surface2:#141414; --ink:#efefef; --ink2:#9c9c9c; --line:#2c2c2c;
-    --brand:#2bb3a3; --brand-ink:#04211e; --brand-soft:#12302c;
+    --page:#191919; --tint:#25282c; --ink:#edf2f7; --ink2:#a5afbb; --line:#363b41;
+    --hero:#16324f; --hero-ink:#ffffff; --hero-ink2:#b4cde6; --glass:#35587c; --gap:#16324f; --rim:#0f2438; --scrim:rgba(0,0,0,.6);
+    --act:#8ec2f7; --act-ink:#0c2640; --act-soft:#1c3048;
+    --dot-ok:#3fd98f; --dot-err:#ff8f8f; --dot-busy:#ffc940;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
-    --good:#53c556; --bad:#eb6263; --grid:#303030; --axis:#474747;
-    --shadow:none;
+    --need-bg:#0f332b; --need-ink:#5cdcbd; --want-bg:#3b2d08; --want-ink:#f2c566; --inc-bg:#152a43; --inc-ink:#90c1f6;
+    --good:#53c556; --bad:#f07a7b; --grid:#30343a; --axis:#515963;
   }
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{-webkit-text-size-adjust:100%}
 body{
-  font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
-  -webkit-tap-highlight-color:transparent;
-  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  font-family:var(--text);background:var(--page);color:var(--ink);font-size:17px;line-height:1.4;
+  -webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--navh) + 32px + var(--safe));
 }
+body[data-view=home],body[data-view=month]{padding-bottom:calc(var(--navh) + var(--dockh) + 32px + var(--safe))}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;touch-action:manipulation}
+p,ul,dl,dd,h1,h2,h3{margin:0}
+ul{padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.top :focus-visible,.hero :focus-visible{outline-color:var(--hero-ink)}
 .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
 .muted{color:var(--ink2)}
-.small{font-size:13px}
+.small{font-size:15px}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
 
-/* top bar */
-header.top{
-  position:sticky;top:0;z-index:20;background:var(--bg);
-  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+/* ---------- כותרת עליונה ---------- */
+.top{
+  position:sticky;top:0;z-index:20;background:var(--hero);color:var(--hero-ink);
+  padding:calc(8px + env(safe-area-inset-top)) var(--gut) 8px;min-height:56px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-header.top h1{font-size:20px;margin:0;font-weight:700}
-.sync-pill{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--ink2);display:flex;align-items:center;gap:6px}
-.sync-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--axis)}
-.sync-pill.ok .dot{background:#0aac23}
-.sync-pill.err .dot{background:#dc3c3d}
-.sync-pill.busy .dot{background:#fbb315}
+.head-title{min-width:0}
+.top h1,.period .name{font-family:var(--display);font-weight:700;font-size:32px;line-height:1;white-space:nowrap}
+.period{display:flex;align-items:center;gap:2px;margin-inline-start:-12px}
+.period .name{min-width:124px;text-align:center}
+.icon-btn{width:44px;height:44px;border:0;border-radius:12px;background:none;display:grid;place-items:center;flex:none}
+.sync-pill{border:0;background:none;padding:8px 0;font-size:14px;color:var(--hero-ink2);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.sync-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--hero-ink2)}
+.sync-pill.ok .dot{background:var(--dot-ok)}
+.sync-pill.err .dot{background:var(--dot-err)}
+.sync-pill.busy .dot{background:var(--dot-busy)}
 
-main{max-width:680px;margin:0 auto;padding:0 14px}
-main.wide{max-width:1180px}
+/* ---------- ניווט וכפתורי הוספה ---------- */
+.tabs{
+  position:fixed;bottom:0;left:0;right:0;background:var(--page);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--navh) + var(--safe));padding-bottom:var(--safe);
+}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:600;color:var(--ink2);padding:0}
+.tabs button.on{color:var(--act);font-weight:700}
+.top .tabs :focus-visible,.top .dock :focus-visible{outline-color:var(--act);outline-offset:-3px}
+.dock{
+  position:fixed;bottom:calc(var(--navh) + var(--safe));left:0;right:0;background:var(--page);
+  display:none;grid-template-columns:3fr 2fr;gap:10px;padding:8px var(--gut) 6px;height:var(--dockh);
+}
+body[data-view=home] .dock,body[data-view=month] .dock{display:grid}
+.dock button{border:0;border-radius:14px;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+.dock-exp{background:var(--act);color:var(--act-ink)}
+.dock-inc{background:var(--act-soft);color:var(--act)}
+.dock button:active,.btn:active{transform:scale(.98)}
+
+main{max-width:680px;margin:0 auto;padding:0 var(--gut)}
 .view{display:none}
 .view.active{display:block}
+.sec{margin-top:32px}
+.sec h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;margin-bottom:10px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sec-head h2{margin:0}
+.empty{color:var(--ink2);padding:6px 0 12px;max-width:44ch}
+.hint{font-size:16px;color:var(--ink2);margin:0 0 12px;max-width:62ch}
 
-.card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--line);padding:16px;margin-bottom:14px}
-.card h2{font-size:16px;margin:0 0 12px;font-weight:700}
-.card h3{font-size:14px;margin:0 0 8px;color:var(--ink2);font-weight:600}
-.section-title{font-size:15px;font-weight:700;margin:18px 4px 8px}
+/* ---------- הכוס ---------- */
+.hero{
+  background:var(--hero);color:var(--hero-ink);margin:0 calc(-1*var(--gut));padding:10px var(--gut) 22px;
+  display:grid;grid-template-columns:minmax(0,1fr) 34%;gap:20px;min-height:276px;
+}
+.hero-txt{display:flex;flex-direction:column;min-width:0}
+.hero-lead{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05}
+.hero-num{font-family:var(--display);font-weight:700;font-size:86px;line-height:.92;margin:2px 0 6px}
+.hero-num.mid{font-size:68px}
+.hero-num.long{font-size:54px}
+.hero-num .num{font-variant-numeric:normal}
+.hero-note{font-size:16px;color:var(--hero-ink2);max-width:24ch}
+.hero-list{margin-top:auto;padding-top:18px;display:grid;gap:5px}
+.hero-list div{display:flex;align-items:center;gap:8px}
+.hero-list dt{flex:1}
+.hero-list dd{font-weight:700}
+.sw{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block}
+.sw-need{background:var(--s3)} .sw-want{background:var(--s4)}
+.sw-inc{box-shadow:inset 0 0 0 2px var(--hero-ink2)}
 
-/* hero */
-.hero{background:var(--brand);color:var(--brand-ink);border-radius:22px;padding:18px 18px 16px;margin-bottom:14px}
-.hero .label{opacity:.85;font-size:14px}
-.hero .big{font-size:38px;font-weight:800;line-height:1.15;margin:2px 0 10px}
-.hero .row{display:flex;gap:10px}
-.hero .pill{flex:1;background:rgba(255,255,255,.16);border-radius:14px;padding:8px 12px}
-.hero .pill b{display:block;font-size:17px}
-@media (prefers-color-scheme: dark){.hero .pill{background:rgba(0,0,0,.14)}}
+.glass{position:relative;overflow:hidden;background:var(--glass);border-radius:6px 6px 30px 30px;display:flex;flex-direction:column;justify-content:flex-end}
+.glass .lv{display:block;flex:none;min-height:0}
+.glass .lv+.lv{border-top:2px solid var(--gap)}
+.lv-need{background:var(--s3)} .lv-want{background:var(--s4)}
+.glass .rim{position:absolute;left:0;right:0;border-top:2px solid var(--rim)}
+.glass .rim span{position:absolute;top:3px;left:0;right:0;text-align:center;font-size:14px;line-height:1.15;font-weight:700;color:var(--rim)}
+.glass .rim.low span{top:auto;bottom:4px}
 
-.add-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.add-btn{border:0;border-radius:18px;padding:16px 10px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--shadow)}
-.add-btn .ic{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:20px;line-height:1}
-.add-exp{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-.add-exp .ic{background:#fde3dc;color:#b3401a}
-.add-inc{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-.add-inc .ic{background:#dcebfb;color:#1b64be}
-@media (prefers-color-scheme: dark){.add-exp .ic{background:#3b1d12;color:#f6a27c}.add-inc .ic{background:#13263d;color:#84b9f3}}
+.hero-year{display:block;min-height:0}
+.shelf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:18px}
+.shelf button{border:0;background:none;padding:0;display:grid;gap:5px;justify-items:stretch;font-size:13px;color:var(--hero-ink2);text-align:center}
+.shelf .glass{height:112px;border-radius:3px 3px 9px 9px}
+.shelf .void .glass{background:none;box-shadow:inset 0 0 0 1px var(--glass)}
+.shelf-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:15px;color:var(--hero-ink2)}
+.shelf-key span{display:flex;align-items:center;gap:7px}
 
-/* entries list */
-.list{display:flex;flex-direction:column}
-.entry{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:right;width:100%}
-.entry:last-child{border-bottom:0}
-.entry .badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
-.b-income{background:#dcebfb;color:#1b64be}
-.b-need{background:#d6f5ee;color:#00745d}
-.b-want{background:#fdf0c8;color:#8a5d00}
-@media (prefers-color-scheme: dark){.b-income{background:#13263d;color:#84b9f3}.b-need{background:#0e2f28;color:#4fd6b6}.b-want{background:#3a2c05;color:#f2c25a}}
-.entry .mid{flex:1;min-width:0}
-.entry .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.entry .s{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.entry .amt{font-weight:700}
+/* ---------- תנועות ---------- */
+.day{font-size:15px;font-weight:600;color:var(--ink2);margin:18px 0 2px}
+.day:first-child{margin-top:0}
+.entry{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 0;background:none;border:0;text-align:right}
+.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.k-need{background:var(--need-bg);color:var(--need-ink)}
+.k-want{background:var(--want-bg);color:var(--want-ink)}
+.k-income{background:var(--inc-bg);color:var(--inc-ink)}
+.entry .mid{flex:1;min-width:0;display:block}
+.entry .t{font-weight:600;display:flex;align-items:center;gap:6px;min-width:0}
+.entry .t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .t .ic{width:16px;height:16px;color:var(--ink2)}
+.entry .s{display:block;font-size:15px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .amt{font-weight:700;font-size:18px}
 .entry .amt.inc{color:var(--good)}
-.rec-mark{font-size:12px}
-.rec-box{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:12px;margin:2px 0 12px;cursor:pointer}
-.rec-box input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none;margin:1px 0 0}
-.rec-box.on{border-color:var(--brand);background:var(--brand-soft)}
-.rec-box .rt{font-weight:700}
-.rec-info{border:1px solid var(--brand);background:var(--brand-soft);border-radius:14px;padding:12px;margin:2px 0 12px}
-.rec-info label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.rec-info input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
-.empty{color:var(--ink2);text-align:center;padding:18px 8px;font-size:14px}
+.more{margin-top:12px}
 
-/* period nav */
-.period{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px;gap:8px}
-.period .name{font-size:19px;font-weight:700}
-.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:18px}
+/* ---------- סיכום מספרים ---------- */
+.facts>div{display:grid;grid-template-columns:4.2em 5.6em minmax(0,1fr);align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.facts>div:first-child{border-top:0;padding-top:0}
+.facts dd{font-weight:700;font-size:19px}
+.facts .cmp{font-size:15px;font-weight:400;color:var(--ink2)}
+.facts .cmp span{font-weight:600}
 
-/* stat tiles */
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-@media (min-width:900px){.tiles.four{grid-template-columns:repeat(4,1fr)}}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
-.tile .k{font-size:13px;color:var(--ink2)}
-.tile .v{font-size:22px;font-weight:800;margin-top:2px}
-.tile .d{font-size:12px;color:var(--ink2);margin-top:2px}
-.pos{color:var(--good)} .neg{color:var(--bad)}
-
-/* split bar */
-.split{display:flex;height:14px;border-radius:8px;overflow:hidden;gap:2px;background:var(--surface);margin:6px 0 10px}
-.split span{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px;vertical-align:-1px}
-
-/* group breakdown */
-.grp{border-top:1px solid var(--line);padding:10px 0}
-.grp:first-of-type{border-top:0}
-.grp-head{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:right}
-.grp-head .n{flex:1;font-weight:600}
-.grp-head .kind{font-size:11px;padding:2px 8px;border-radius:99px}
-.bar-track{height:8px;border-radius:5px;background:var(--surface2);margin:8px 0 2px;overflow:hidden}
-.bar-fill{height:100%;border-radius:0 4px 4px 0}
-.delta{font-size:12px}
-.items{margin:6px 0 0;padding:0;list-style:none;display:none}
+/* ---------- קטגוריות ---------- */
+.kind-head{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;margin:20px 0 4px}
+.kind-head:first-of-type{margin-top:4px}
+.kind-head .muted{font-weight:400;font-size:15px;flex:1}
+.grp-head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:8px 0;text-align:right;min-height:58px}
+.grp-head .mid{flex:1;min-width:0;display:block}
+.grp-head .l1{display:flex;align-items:center;gap:4px;font-weight:600}
+.grp-head .l1 b{font-weight:700;font-size:18px;margin-inline-start:auto;padding-inline-start:8px}
+.bar-track{display:block;height:7px;margin:5px 0 4px;background:var(--tint);border-radius:4px;overflow:hidden}
+.bar-fill{display:block;height:100%;border-radius:4px 0 0 4px}
+.delta{display:block;font-size:15px;color:var(--ink2)}
+.delta span{font-weight:600}
+.chev{width:20px;height:20px;color:var(--ink2);transition:transform .2s}
+.grp.open .chev,details[open]>summary .chev{transform:rotate(180deg)}
+.items{display:none;margin:0 54px 10px 0}
+.items.show{display:block;margin-inline:0}
 .grp.open .items{display:block}
-.items li{display:flex;justify-content:space-between;padding:5px 12px 5px 0;font-size:14px;color:var(--ink2)}
-.chev{transition:transform .2s;color:var(--ink2);font-size:12px}
-.grp.open .chev{transform:rotate(180deg)}
+.items li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
 
-/* charts */
+/* ---------- גרפים ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--ink2)}
+.legend span,.tip .tr span:first-child{display:flex;align-items:center;gap:7px}
+.legend i,.tip i{display:inline-block;width:11px;height:11px;border-radius:3px}
 .chart-wrap{position:relative}
-.chart-wrap svg{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
-.chart-wrap text{font-size:11px;fill:var(--ink2);font-family:inherit}
-.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:12px;padding:8px 10px;font-size:13px;min-width:150px;opacity:0;transition:opacity .12s;z-index:5}
+.chart-wrap svg{direction:ltr;display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+.chart-wrap text{font-size:12px;fill:var(--ink2);font-family:inherit}
+.chart-legend{margin-bottom:10px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;padding:8px 12px;font-size:15px;min-width:166px;opacity:0;transition:opacity .12s;z-index:5}
 .tip.show{opacity:1}
-.tip .th{font-weight:700;margin-bottom:4px}
+.tip .th{font-weight:700;margin-bottom:3px}
 .tip .tr{display:flex;justify-content:space-between;gap:12px}
-.tip i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-left:6px}
-.chart-legend{margin-bottom:8px}
+.tip .tr.muted{color:inherit;opacity:.8}
+.notes{display:grid;gap:10px;max-width:62ch}
 
-/* year table */
-.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;max-height:70vh;background:var(--surface)}
-table.year{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
-table.year th,table.year td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
-table.year th:first-child,table.year td:first-child{position:sticky;right:0;background:var(--surface);text-align:right;z-index:1;border-left:1px solid var(--line);max-width:170px;overflow:hidden;text-overflow:ellipsis}
-table.year thead th{position:sticky;top:0;background:var(--surface2);z-index:2;font-weight:700;color:var(--ink2)}
-table.year thead th:first-child{z-index:3;background:var(--surface2)}
-table.year tr.sec td{background:var(--brand-soft);font-weight:700;color:var(--ink)}
-table.year tr.sec td:first-child{background:var(--brand-soft)}
-table.year tr.grpname td:first-child{font-weight:700;color:var(--ink2);font-size:12px}
-table.year tr.tot td{font-weight:800;background:var(--surface2)}
-table.year tr.tot td:first-child{background:var(--surface2)}
+/* ---------- הטבלה המלאה ---------- */
+.tbl-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
+table.year{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%}
+table.year th,table.year td{padding:7px 11px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;background:var(--page)}
+table.year th:first-child,table.year td:first-child{position:sticky;right:0;text-align:right;z-index:1;border-left:1px solid var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+table.year thead th{position:sticky;top:0;z-index:2;background:var(--hero);color:var(--hero-ink);font-weight:600;border-color:var(--hero)}
+table.year thead th:first-child{z-index:3}
+table.year tr.sec td{background:var(--act-soft);font-weight:700;margin:0}
+table.year tr.sec td:first-child{overflow:visible;border-left:0}
+table.year tr.grpname td{border-bottom:0}
+table.year tr.grpname td:first-child{font-weight:600;color:var(--ink2);padding-top:10px}
+table.year tr.tot td{font-weight:700;background:var(--tint)}
 table.year td.zero{color:var(--axis)}
 table.year td.item{padding-right:20px}
 
-/* buttons / forms */
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600}
-.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
-.btn.danger{color:var(--bad)}
+/* ---------- כפתורים ושדות ---------- */
+.btn{border:0;background:var(--act-soft);color:var(--act);border-radius:12px;padding:0 16px;min-height:46px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn .ic{width:20px;height:20px}
+.btn.primary{background:var(--act);color:var(--act-ink)}
+.btn.danger{background:none;color:var(--bad)}
 .btn.block{width:100%}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap}
-.field{display:block;margin-bottom:12px}
-.field>span{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:600}
-.input{width:100%;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:11px 12px;font-size:16px;outline:none}
-.input:focus{border-color:var(--brand)}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
-.seg button{border:0;background:none;border-radius:10px;padding:10px;font-weight:700;color:var(--ink2)}
-.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.link{border:0;background:none;color:var(--act);font-weight:600;padding:10px 0;font-size:16px}
+.link.danger{color:var(--bad)}
+.field{display:block;min-width:0}
+.field>span{display:block;font-size:15px;color:var(--ink2);margin-bottom:4px;font-weight:600}
+.input{width:100%;min-width:0;height:46px;border:2px solid transparent;background:var(--tint);border-radius:12px;padding:0 12px;font-size:17px;outline:none}
+.input:focus{border-color:var(--act);background:var(--page)}
+.input::placeholder{color:var(--ink2);opacity:.8}
+.inline-add{display:flex;gap:8px;margin-top:10px}
+
+/* ---------- חלונית ההזנה ---------- */
+.overlay{position:fixed;inset:0;background:var(--scrim);z-index:50;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+.overlay.show{opacity:1;visibility:visible;transition:opacity .2s}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--page);border-radius:22px 22px 0 0;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+  padding:14px var(--gut) 0;max-width:600px;margin:0 auto;outline:none;
+  transform:translateY(102%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.3,1),visibility 0s .26s;
+}
+.sheet.show{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.3,1)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-head h2{font-family:var(--display);font-weight:700;font-size:32px;line-height:1}
+.sheet-head .icon-btn{margin-inline-end:-10px;color:var(--ink2)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--tint);border-radius:14px;padding:4px}
+.seg button{border:0;background:none;border-radius:11px;height:44px;font-weight:700;font-size:18px;color:var(--ink2)}
+.seg button.on{background:var(--act);color:var(--act-ink)}
+.chip-label{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:18px 0 8px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{border:0;border-radius:14px;min-height:54px;padding:6px 12px;display:flex;align-items:center;gap:10px;text-align:right;font-weight:600;line-height:1.15}
+.pick.on{background:var(--act);color:var(--act-ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-size:15px}
-.chip.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-.chip.add{border-style:dashed;color:var(--ink2)}
-.chip-label{font-size:12px;font-weight:700;color:var(--ink2);margin:10px 2px 6px}
-.amount-input{font-size:30px;font-weight:800;text-align:center;padding:12px}
+.chip{border:0;background:var(--tint);border-radius:12px;min-height:44px;padding:0 15px;font-weight:600}
+.chip.on{background:var(--act);color:var(--act-ink)}
+.chip.add{background:none;color:var(--act);box-shadow:inset 0 0 0 2px var(--act-soft)}
+.amount{display:flex;direction:ltr;align-items:center;justify-content:center;gap:4px;font-family:var(--display);font-weight:700;font-size:64px;line-height:1;margin:18px 0 14px;border-bottom:3px solid var(--line);cursor:text}
+.amount:focus-within{border-color:var(--act)}
+.amount input{font:inherit;border:0;background:none;outline:none;padding:0;height:76px;text-align:left;max-width:80%}
+.amount input::placeholder{color:var(--axis)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rec-box{display:flex;gap:12px;align-items:flex-start;background:var(--tint);border-radius:14px;padding:13px;margin-top:14px;cursor:pointer}
+.rec-box .rt{font-weight:700;display:block}
+.rec-box input[type=checkbox],.rec-info input[type=checkbox]{width:24px;height:24px;accent-color:var(--act);flex:none;margin:0}
+.rec-box.on{background:var(--act-soft)}
+.rec-info{background:var(--act-soft);border-radius:14px;padding:13px;margin-top:14px}
+.rec-info b{display:flex;align-items:center;gap:7px}
+.rec-info label{display:flex;gap:10px;align-items:center;margin:10px 0 2px}
+.sheet-foot{position:sticky;bottom:0;background:var(--page);margin:14px calc(-1*var(--gut)) 0;padding:8px var(--gut) calc(12px + var(--safe));border-top:1px solid var(--line)}
+.sheet-foot .err{color:var(--bad);font-weight:600;font-size:16px}
+.sheet-foot .err:not(:empty){margin-bottom:6px}
+.sheet-foot .btn-row{flex-wrap:nowrap}
+.sheet-foot .primary{flex:1;min-height:54px;font-size:19px}
+.sheet-foot .danger{min-height:54px}
 
-/* bottom sheet */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:50;display:none}
-.overlay.show{display:block}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--surface);border-radius:24px 24px 0 0;max-height:92vh;overflow:auto;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;max-width:600px;margin:0 auto}
-.sheet.show{transform:none}
-.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
-.sheet h2{margin:0 0 12px;font-size:19px}
-@media (min-width:700px){.sheet{bottom:auto;top:50%;border-radius:24px;transform:translateY(-40%) scale(.98);opacity:0;pointer-events:none;transition:all .2s}.sheet.show{transform:translateY(-50%);opacity:1;pointer-events:auto}}
+.toast{position:fixed;bottom:calc(var(--navh) + var(--dockh) + 10px + var(--safe));left:50%;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--page);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s .2s;z-index:60;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 2*var(--gut))}
+body[data-view=year] .toast,body[data-view=settings] .toast{bottom:calc(var(--navh) + 14px + var(--safe))}
+.toast.show{opacity:1;visibility:visible;transform:translateX(-50%);transition:opacity .2s,transform .2s}
+.toast button{background:none;border:0;color:inherit;font-weight:700;padding:0;text-decoration:underline;text-underline-offset:3px}
 
-/* bottom nav */
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;color:var(--ink2);font-weight:600}
-nav.tabs button svg{width:24px;height:24px}
-nav.tabs button.on{color:var(--brand)}
+/* ---------- הגדרות ---------- */
+.row{display:flex;align-items:center;gap:12px;min-height:50px}
+.row+.row{border-top:1px solid var(--line)}
+.row .mid{flex:1;min-width:0}
+.row .mid small{display:block;font-size:15px;color:var(--ink2)}
+.row .icon-btn{color:var(--ink2);margin-inline:-6px}
+.row .icon-btn .ic{width:20px;height:20px}
+.sub{font-size:17px;font-weight:700;margin:20px 0 2px;display:flex;align-items:center;gap:8px}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.cat>summary{display:flex;align-items:center;gap:12px;min-height:58px}
+.cat>summary .mid{flex:1;font-weight:600}
+.cat>summary .mid small{display:block;font-weight:400;font-size:15px;color:var(--ink2)}
+.cat-body{padding:0 54px 14px 0}
+.cat-acts{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}
+.new-cat{display:grid;grid-template-columns:1fr 120px;gap:8px;margin-top:10px}
+.new-cat .btn{grid-column:1/-1}
+.fold>summary{color:var(--act);font-weight:600;padding:12px 0;display:flex;align-items:center;gap:6px}
+.fold>summary .chev{color:inherit}
 
-.toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:all .2s;z-index:60;display:flex;gap:14px;align-items:center;max-width:90vw}
-.toast.show{opacity:1;transform:translateX(-50%)}
-.toast button{background:none;border:0;color:#7fe0d0;font-weight:700;padding:0}
-
-.set-grp{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.set-grp-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.set-grp-head b{flex:1}
-.set-item{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}
-.set-item:last-of-type{border-bottom:0}
-.set-item span{flex:1}
-.mini{border:0;background:none;color:var(--ink2);padding:6px 8px;border-radius:8px;font-size:13px}
-.mini:hover{background:var(--surface2)}
-.inline-add{display:flex;gap:6px;margin-top:8px}
-.inline-add .input{padding:8px 10px;font-size:15px}
-.kind-tag{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700}
-.hint{font-size:13px;color:var(--ink2);margin:6px 0 10px}
-.layout-2{display:block}
-@media (min-width:900px){.layout-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.layout-2>.card{margin-bottom:0}}
+/* ---------- טלפון צר ---------- */
+@media (max-width:350px){.hero{gap:14px}.hero-num{font-size:70px} .hero-num.mid{font-size:56px} .hero-num.long{font-size:45px}}
+/* ---------- מסך רחב ---------- */
+@media (min-width:680px){
+  .top,.dock{padding-inline:max(var(--gut),calc((100vw - 644px)/2))}
+  .hero{border-radius:22px;margin:16px 0 0;padding:20px 26px 24px}
+  .hero-num{font-size:104px} .hero-num.mid{font-size:84px} .hero-num.long{font-size:66px}
+  .sheet{bottom:auto;top:50%;border-radius:22px;max-height:90vh;transform:translateY(-46%);opacity:0;transition:transform .2s,opacity .2s,visibility 0s .2s}
+  .sheet.show{transform:translateY(-50%);opacity:1;transition:transform .2s,opacity .2s}
+}
+@media (min-width:1000px){
+  body,body[data-view=home],body[data-view=month]{padding-bottom:64px}
+  main{max-width:1120px;padding:0 28px}
+  body[data-view=settings] main{max-width:720px}
+  .top{padding:10px max(28px,calc((100vw - 1064px)/2));gap:24px}
+  .head-title{min-width:210px}
+  .tabs{position:static;display:flex;gap:4px;height:auto;padding:0;border:0;background:none;margin-inline-end:auto}
+  .tabs button{flex-direction:row;gap:8px;font-size:17px;color:var(--hero-ink2);padding:0 14px;height:44px;border-radius:12px}
+  .tabs button.on{color:var(--hero-ink);background:var(--glass)}
+  .dock,body[data-view=home] .dock,body[data-view=month] .dock{position:static;display:flex;background:none;padding:0;height:44px;gap:8px}
+  .dock button{font-size:17px}
+  .dock-exp{background:var(--hero-ink);color:var(--hero)}
+  .dock-inc{background:var(--glass);color:var(--hero-ink)}
+  .top .tabs :focus-visible,.top .dock :focus-visible{outline-color:var(--hero-ink);outline-offset:2px}
+  .hero{border-radius:22px;margin-top:24px;padding:24px 28px 28px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+  .cols>.sec,.cols>div:last-child>.sec:first-child{margin-top:28px}
+  .cols.charts{gap:48px}
+  .cols.charts>.sec{margin-top:36px}
+  .shelf{gap:14px} .shelf .glass{height:150px;border-radius:5px 5px 18px 18px} .shelf button{font-size:15px}
+  .toast,body[data-view] .toast{bottom:28px}
+  table.year th:first-child,table.year td:first-child{max-width:230px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
+<body data-view="home">
 
-<header class="top">
-  <h1>התקציב שלי</h1>
-  <button class="sync-pill" id="syncPill" type="button" title="סנכרון"><span class="dot"></span><span id="syncText">שמור במכשיר</span></button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.500 7.500M6 9.500V20h12V9.500"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="15" rx="3"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.500"/><circle cx="9" cy="16.500" r="2.500"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4.500 19.500 1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.500 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.500 6-6 6 6 6"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 3 3.500 3.500L17 10M4 11.500v-1a4 4 0 0 1 4-4h12.500M7 21l-3.500-3.500L7 14M20 12.500v1a4 4 0 0 1-4 4H3.500"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.500M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.500 10h17l-1.700 9a1.200 1.200 0 0 1-1.200 1H6.400a1.200 1.200 0 0 1-1.200-1zM8 10l2.500-5.500M16 10l-2.500-5.500M10 13.500V17M14 13.500V17"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5"/></symbol>
+  <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M9 9h6a2 2 0 0 1 2 2v8a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 19v-8a2 2 0 0 1 2-2zM10.500 9V5.500h3V9M12 5.500v-2h3.500M7 14h10"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M5 12v8h14v-8M3.500 8h17v4h-17zM12 8v12M12 8C9 8 7.500 6.900 7.500 5.500S9.300 3.300 10.500 4.500C11.500 5.500 12 8 12 8zm0 0c3 0 4.500-1.100 4.500-2.500s-1.800-2.200-3-1C12.500 5.500 12 8 12 8z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.500h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7.500a2.500 2.500 0 0 1 2.500-3H16v3M15.500 13.700h.9"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.500H3.500V12l2-5.500h11l3.500 5.500v4.500H19M9 16.500h6M4 12h16"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4.500h8l8 8-7.500 7.500-8.500-8z"/><path d="M8.500 8.800h.1"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="head-title" id="headTitle"></div>
+  <nav class="tabs" id="tabs" aria-label="מסכים">
+    <button data-view="home" class="on" type="button"><svg class="ic"><use href="#i-house"/></svg>בית</button>
+    <button data-view="month" type="button"><svg class="ic"><use href="#i-calendar"/></svg>חודש</button>
+    <button data-view="year" type="button"><svg class="ic"><use href="#i-bars"/></svg>שנה</button>
+    <button data-view="settings" type="button"><svg class="ic"><use href="#i-sliders"/></svg>הגדרות</button>
+  </nav>
+  <div class="dock">
+    <button class="dock-exp" type="button" data-add="expense"><svg class="ic"><use href="#i-plus"/></svg>הוצאה</button>
+    <button class="dock-inc" type="button" data-add="income"><svg class="ic"><use href="#i-plus"/></svg>הכנסה</button>
+  </div>
+  <button class="sync-pill" id="syncPill" type="button"><span class="dot"></span><span id="syncText">שמור במכשיר</span></button>
 </header>
 
 <main id="main">
-  <!-- HOME -->
   <section class="view active" id="v-home"></section>
-  <!-- MONTH -->
   <section class="view" id="v-month"></section>
-  <!-- YEAR -->
   <section class="view" id="v-year"></section>
-  <!-- SETTINGS -->
   <section class="view" id="v-settings"></section>
 </main>
 
-<nav class="tabs" id="tabs">
-  <button data-view="home" class="on" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>בית</button>
-  <button data-view="month" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>חודש</button>
-  <button data-view="year" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>שנה</button>
-  <button data-view="settings" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>הגדרות</button>
-</nav>
-
 <div class="overlay" id="overlay"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
-<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></div>
+<div class="toast" id="toast" role="status"></div>
 <input type="file" id="fileIn" accept="application/json,.json" hidden>
 
 <script>
@@ -263,9 +392,9 @@ nav.tabs button.on{color:var(--brand)}
 /* ================= נתונים ================= */
 const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const KIND = {
-  income:{label:'הכנסה', cls:'b-income', color:'var(--s1)'},
-  need:{label:'צרכים', cls:'b-need', color:'var(--s3)'},
-  want:{label:'מותרות', cls:'b-want', color:'var(--s4)'}
+  income:{label:'הכנסה', color:'var(--s1)'},
+  need:{label:'צרכים', color:'var(--s3)'},
+  want:{label:'מותרות', color:'var(--s4)'}
 };
 const STORE = 'budget-app-v1';
 
@@ -346,9 +475,10 @@ function groupName(id){ const g=groupOf(id); return g ? g.name : 'קטגוריה
 
 /* ================= עיצוב מספרים ================= */
 const nf = new Intl.NumberFormat('he-IL',{maximumFractionDigits:2});
+const nf2 = new Intl.NumberFormat('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nf0 = new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
 const r2 = v => Math.round(v*100)/100;
-function money(v, opts){ v=r2(v||0); const s=(v<0?'-':'')+'₪'+(opts&&opts.round?nf0:nf).format(Math.abs(v)); return s; }
+function money(v, opts){ v=r2(v||0); const s=(v<0?'-':'')+'₪'+(opts&&opts.round?nf0:Number.isInteger(v)?nf:nf2).format(Math.abs(v)); return s; }
 const M = (v,o) => '<span class="num">'+money(v,o)+'</span>';
 function shortMoney(v){ const a=Math.abs(v); if(a>=1000) return (v/1000).toFixed(a>=10000?0:1).replace(/\.0$/,'')+'K'; return String(Math.round(v)); }
 const pct = v => isFinite(v) ? Math.round(v*100)+'%' : '—';
@@ -393,68 +523,126 @@ function itemsForGroup(g, extra){
 }
 
 /* ================= מצב תצוגה ================= */
-const now = new Date();
+let now = new Date();
 let V = { view:'home', y:now.getFullYear(), m:now.getMonth(), yy:now.getFullYear() };
+const ic = (name, cls) => `<svg class="ic${cls?' '+cls:''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 function setView(v){
   V.view=v;
+  document.body.dataset.view=v;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active', s.id==='v-'+v));
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
-  document.getElementById('main').classList.toggle('wide', v==='year');
+  document.querySelectorAll('#tabs button').forEach(b=>{ const on=b.dataset.view===v; b.classList.toggle('on', on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   render(); window.scrollTo(0,0);
 }
 document.getElementById('tabs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setView(b.dataset.view); });
 
 function render(){
+  now = new Date();
+  renderHead();
   if(V.view==='home') renderHome();
   else if(V.view==='month') renderMonth();
   else if(V.view==='year') renderYear();
   else renderSettings();
 }
+// הכותרת: שם האפליקציה, או ניווט בין חודשים / שנים
+function renderHead(){
+  const h=document.getElementById('headTitle');
+  if(h.dataset.v!==V.view){
+    h.dataset.v=V.view;
+    const nav=(attr,prev,next)=>`<div class="period"><button class="icon-btn" type="button" data-${attr}="-1" aria-label="${prev}">${ic('right')}</button><h1 class="name" aria-live="polite"></h1><button class="icon-btn" type="button" data-${attr}="1" aria-label="${next}">${ic('left')}</button></div>`;
+    h.innerHTML = V.view==='month' ? nav('mnav','החודש הקודם','החודש הבא') : V.view==='year' ? nav('ynav','השנה הקודמת','השנה הבאה') : `<h1>${V.view==='settings'?'הגדרות':'התקציב שלי'}</h1>`;
+  }
+  const n=h.querySelector('.name');
+  if(n) n.textContent = V.view==='month' ? MONTHS[V.m]+' '+V.y : 'שנת '+V.yy;
+}
 
-/* ================= בית ================= */
+/* ================= הכוס ================= */
+// גובה הכוס = ההכנסות. בחריגה, הגובה הוא ההוצאות וקו מסמן איפה נגמרה ההכנסה.
+function glassHtml(inc, need, want, big){
+  const exp=need+want, full=Math.max(inc,exp)||1, h=v=>(v/full*100).toFixed(2);
+  const over = inc>0 && exp>inc;
+  return `<span class="glass"${big?` role="img" aria-label="${over?'ההוצאות גבוהות מההכנסות':inc?pct(exp/inc)+' מההכנסות כבר יצאו':'עוד לא נרשמה הכנסה'}"`:''}>
+    ${want>0?`<span class="lv lv-want" style="height:${h(want)}%"></span>`:''}${need>0?`<span class="lv lv-need" style="height:${h(need)}%"></span>`:''}
+    ${over?`<span class="rim${inc/full<.2?' low':''}" style="bottom:${h(inc)}%">${big?'<span>כאן נגמרה ההכנסה</span>':''}</span>`:''}</span>`;
+}
+// המפלס זז מהמצב הקודם לחדש, כדי שרואים מה השתנה אחרי כל רישום או מעבר חודש
+const lastLevels={};
+function animateGlass(key, root){
+  const g=root.querySelector('.hero>.glass'); if(!g) return;
+  const cur={}; ['lv-need','lv-want'].forEach(c=>{ const el=g.querySelector('.'+c); cur[c]=el?el.style.height:'0%'; });
+  const prev=lastLevels[key]||{}; lastLevels[key]=cur;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for(const c in cur){ const el=g.querySelector('.'+c), from=prev[c]||'0%'; if(el && el.animate && from!==cur[c]) el.animate([{height:from},{height:cur[c]}],{duration:650,easing:'cubic-bezier(.2,.8,.3,1)'}); }
+}
+function heroHtml(y, m, R){
+  const name=MONTHS[m], isNow = y===now.getFullYear() && m===now.getMonth();
+  if(!R.entries.length) return `<div class="hero"><div class="hero-txt">
+      <p class="hero-lead">${name} עוד ריק</p>
+      <p class="hero-note" style="margin-top:8px">ההכנסה של החודש היא הכוס, וכל הוצאה ממלאת אותה. מה שנשאר ריק הוא מה שנשאר לך.</p>
+    </div>${glassHtml(0,0,0,true)}</div>`;
+  let lead, val, note='';
+  if(!R.income){ lead=`הוצאות ב${name}`; val=R.expense; note='עוד לא נרשמה הכנסה החודש'; }
+  else if(R.balance<0){ lead=`חריגה ב${name}`; val=-R.balance; note='יצא יותר ממה שנכנס'; }
+  else{
+    lead=`נשאר ב${name}`; val=R.balance;
+    const days=new Date(y,m+1,0).getDate()-now.getDate()+1;
+    if(isNow && days>1 && val>=days) note=`בערך ${M(val/days,{round:1})} ליום עד סוף החודש`;
+  }
+  const len=money(val).length;
+  return `<div class="hero"><div class="hero-txt">
+      <p class="hero-lead">${lead}</p>
+      <p class="hero-num${len>8?' long':len>6?' mid':''}">${M(val)}</p>
+      ${note?`<p class="hero-note">${note}</p>`:''}
+      <dl class="hero-list">
+        <div><span class="sw sw-inc"></span><dt>הכנסות</dt><dd>${M(R.income)}</dd></div>
+        <div><span class="sw sw-want"></span><dt>מותרות</dt><dd>${M(R.want)}</dd></div>
+        <div><span class="sw sw-need"></span><dt>צרכים</dt><dd>${M(R.need)}</dd></div>
+      </dl>
+    </div>${glassHtml(R.income,R.need,R.want,true)}</div>`;
+}
+
+/* ================= רשימת תנועות ================= */
+function groupIcon(g){
+  if(!g) return 'tag';
+  if(g.type==='income') return 'wallet';
+  const n=g.name;
+  return /אוכל|מזון|סופר|מכולת/.test(n)?'basket' : /קבוע|חשבונות|מנוי/.test(n)?'receipt' : /בית|דירה|שכירות/.test(n)?'house' : /חיוני|בריאות|טיפוח|תרופ/.test(n)?'bottle' : /רכב|דלק|תחבור|נסיע/.test(n)?'car' : /מותר|מתנ|בילוי|פינוק/.test(n)?'gift' : 'tag';
+}
+function dayLabel(d){
+  const t=todayStr(); if(d===t) return 'היום';
+  const y=new Date(); y.setDate(y.getDate()-1);
+  if(d===y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate())) return 'אתמול';
+  const [yy,mm,dd]=d.split('-').map(Number);
+  return new Date(yy,mm-1,dd).toLocaleDateString('he-IL', Object.assign({weekday:'long',day:'numeric',month:'long'}, yy!==now.getFullYear()?{year:'numeric'}:{}));
+}
 function entryRow(e){
   const k = kindOf(e);
-  const sign = e.type==='income' ? '+' : '';
   return `<button class="entry" type="button" data-edit="${esc(e.id)}">
-    <span class="badge ${KIND[k].cls}">${esc(KIND[k].label.slice(0,1))}</span>
-    <span class="mid"><div class="t">${esc(e.item)}${e.recurringId?' <span class="rec-mark" title="חוזר כל חודש">🔁</span>':''}</div><div class="s">${esc(groupName(e.groupId))} · ${fmtDate(e.date)}${e.note?' · '+esc(e.note):''}</div></span>
-    <span class="amt ${e.type==='income'?'inc':''}">${sign}${M(e.amount)}</span>
+    <span class="ico k-${k}">${ic(groupIcon(groupOf(e.groupId)))}</span>
+    <span class="mid"><span class="t"><b>${esc(e.item)}</b>${e.recurringId?ic('repeat')+'<span class="vh">חוזר כל חודש</span>':''}</span><span class="s">${esc(groupName(e.groupId))}${e.note?': '+esc(e.note):''}</span></span>
+    <span class="amt ${e.type==='income'?'inc':''}">${e.type==='income'?'<span class="num">+'+money(e.amount)+'</span>':M(e.amount)}</span>
   </button>`;
 }
+function entryList(list){
+  let day='', h='';
+  for(const e of list){ if(e.date!==day){ day=e.date; h+=`<h3 class="day">${dayLabel(day)}</h3>`; } h+=entryRow(e); }
+  return h;
+}
+
+/* ================= בית ================= */
 function renderHome(){
   const y=now.getFullYear(), m=now.getMonth();
   const R = monthAgg(y,m);
-  const recent = live().slice().sort((a,b)=> b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0)).slice(0,8);
+  const all = live().sort((a,b)=> b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0));
   const el = document.getElementById('v-home');
-  el.innerHTML = `
-    <div class="hero">
-      <div class="label">${MONTHS[m]} ${y} · ${R.balance>=0?'נשאר החודש':'חריגה החודש'}</div>
-      <div class="big">${M(R.balance)}</div>
-      <div class="row">
-        <div class="pill"><span class="small">הכנסות</span><b>${M(R.income)}</b></div>
-        <div class="pill"><span class="small">הוצאות</span><b>${M(R.expense)}</b></div>
-      </div>
-    </div>
-    <div class="add-row">
-      <button class="add-btn add-exp" type="button" data-add="expense"><span class="ic">−</span>הוצאה</button>
-      <button class="add-btn add-inc" type="button" data-add="income"><span class="ic">+</span>הכנסה</button>
-    </div>
-    <div class="card">
-      <h2>החודש לפי סוג</h2>
-      ${splitBar(R.need, R.want)}
-    </div>
-    <div class="card">
+  el.innerHTML = `<div class="cols">
+    ${heroHtml(y,m,R)}
+    <section class="sec">
       <h2>תנועות אחרונות</h2>
-      <div class="list">${recent.length? recent.map(entryRow).join('') : '<div class="empty">עוד אין תנועות. לחצי על "הוצאה" או "הכנסה" כדי להתחיל.</div>'}</div>
-    </div>`;
-}
-function splitBar(need, want){
-  const t=need+want;
-  if(!t) return '<div class="empty">אין הוצאות בתקופה הזו</div>';
-  return `<div class="split" role="img" aria-label="צרכים ${pct(need/t)}, מותרות ${pct(want/t)}">
-      ${need?`<span style="width:${need/t*100}%;background:var(--s3)"></span>`:''}${want?`<span style="width:${want/t*100}%;background:var(--s4)"></span>`:''}</div>
-    <div class="legend"><span><i style="background:var(--s3)"></i>צרכים ${M(need)} · ${pct(need/t)}</span><span><i style="background:var(--s4)"></i>מותרות ${M(want)} · ${pct(want/t)}</span></div>`;
+      ${all.length? entryList(all.slice(0,8)) : '<p class="empty">עוד אין תנועות. לחצי על "הוצאה" או "הכנסה" כדי לרשום את הראשונה.</p>'}
+      ${all.length>8? `<button class="btn block more" type="button" data-goto="month">כל התנועות של ${MONTHS[m]}</button>`:''}
+    </section></div>`;
+  animateGlass('hero', el);
 }
 
 /* ================= חודש ================= */
@@ -463,106 +651,103 @@ function renderMonth(){
   const R = monthAgg(y,m);
   const pm = m===0?11:m-1, py = m===0?y-1:y;
   const P = monthAgg(py,pm);
+  const prevName = P.entries.length ? MONTHS[pm] : '';
   const rate = R.income ? R.balance/R.income : NaN;
-  const groupsHtml = S.cats.filter(g=>g.type==='expense').map(g=>{
-    const G = R.groups[g.id]; const tot = G?G.total:0; const prev = P.groups[g.id]?P.groups[g.id].total:0;
-    if(!tot && !prev) return '';
-    return {g, tot, prev, G};
-  }).filter(Boolean).sort((a,b)=>b.tot-a.tot);
+  const groups = S.cats.filter(g=>g.type==='expense').map(g=>{
+    const G = R.groups[g.id];
+    return {g, G, tot:G?G.total:0, prev:P.groups[g.id]?P.groups[g.id].total:0};
+  }).filter(x=>x.tot||x.prev);
   // קטגוריות שנמחקו
-  Object.keys(R.groups).forEach(id=>{ if(!groupOf(id)) groupsHtml.push({g:{id,name:'קטגוריה שנמחקה',kind:'need',type:'expense'},tot:R.groups[id].total,prev:0,G:R.groups[id]}); });
-  const maxTot = Math.max(1, ...groupsHtml.map(x=>x.tot));
+  Object.keys(R.groups).forEach(id=>{ if(!groupOf(id)) groups.push({g:{id,name:'קטגוריה שנמחקה',kind:'need',type:'expense'},tot:R.groups[id].total,prev:0,G:R.groups[id]}); });
+  const maxTot = Math.max(1, ...groups.map(x=>x.tot));
+  const kindBlock = kind => {
+    const list = groups.filter(x=>x.g.kind===kind).sort((a,b)=>b.tot-a.tot);
+    if(!list.length) return '';
+    return `<h3 class="kind-head"><span class="sw sw-${kind}"></span>${KIND[kind].label}<span class="muted">${R.expense?pct(R[kind]/R.expense)+' מההוצאות':''}</span>${M(R[kind])}</h3>` + list.map(x=>{
+      const items = x.G ? Object.entries(x.G.items).sort((a,b)=>b[1]-a[1]) : [];
+      return `<div class="grp" data-grp>
+        <button class="grp-head" type="button" aria-expanded="false">
+          <span class="ico k-${kind}">${ic(groupIcon(x.g))}</span>
+          <span class="mid"><span class="l1"><span>${esc(x.g.name)}</span>${ic('down','chev')}<b>${M(x.tot)}</b></span>
+            <span class="bar-track"><span class="bar-fill" style="width:${x.tot/maxTot*100}%;background:${KIND[kind].color}"></span></span>
+            ${prevName?`<span class="delta">${deltaTxt(x.tot,x.prev,false,prevName)}</span>`:''}</span>
+        </button>
+        <ul class="items">${items.map(([n,v])=>`<li><span>${esc(n)}</span>${M(v)}</li>`).join('') || '<li class="muted">אין הוצאות החודש</li>'}</ul>
+      </div>`;}).join('');
+  };
   const incMap = {};
   for(const [gid,G] of Object.entries(R.groups)){ const gg=groupOf(gid); if(gg && gg.type==='income') for(const [n,v] of Object.entries(G.items)) incMap[n]=(incMap[n]||0)+v; }
   const incomeItems = Object.entries(incMap).sort((a,b)=>b[1]-a[1]);
+  const fact=(k,v,cmp)=>`<div><dt>${k}</dt><dd>${v}</dd><dd class="cmp">${cmp||''}</dd></div>`;
   const el = document.getElementById('v-month');
-  el.innerHTML = `
-    <div class="period">
-      <button class="icon-btn" type="button" data-mnav="-1" aria-label="חודש קודם">›</button>
-      <div class="name">${MONTHS[m]} ${y}</div>
-      <button class="icon-btn" type="button" data-mnav="1" aria-label="חודש הבא">‹</button>
+  el.innerHTML = `<div class="cols"><div>
+    ${heroHtml(y,m,R)}
+    ${R.entries.length?`<section class="sec">
+      <h2>${prevName?'לעומת '+prevName:'סיכום החודש'}</h2>
+      <dl class="facts">
+        ${fact('הכנסות', M(R.income,{round:1}), prevName&&deltaTxt(R.income,P.income,true,prevName))}
+        ${fact('הוצאות', M(R.expense,{round:1}), prevName&&deltaTxt(R.expense,P.expense,false,prevName))}
+        ${fact('חיסכון', '<span class="num">'+pct(rate)+'</span>', R.income?'מההכנסות של החודש':'אין עדיין הכנסות')}
+      </dl>
+    </section>`:''}
+    ${groups.length?`<section class="sec"><h2>לאן הלך הכסף</h2>${kindBlock('need')}${kindBlock('want')}</section>`:''}
+    ${incomeItems.length?`<section class="sec"><h2>מאיפה נכנס</h2><ul class="items show">${incomeItems.map(([n,v])=>`<li><span>${esc(n)}</span>${M(v)}</li>`).join('')}</ul></section>`:''}
     </div>
-    <div class="tiles">
-      <div class="tile"><div class="k">הכנסות</div><div class="v">${M(R.income,{round:1})}</div><div class="d">${deltaTxt(R.income,P.income,true)}</div></div>
-      <div class="tile"><div class="k">הוצאות</div><div class="v">${M(R.expense,{round:1})}</div><div class="d">${deltaTxt(R.expense,P.expense,false)}</div></div>
-      <div class="tile"><div class="k">${R.balance>=0?'בפלוס':'במינוס'}</div><div class="v ${R.balance>=0?'pos':'neg'}">${M(R.balance,{round:1})}</div><div class="d">הכנסות פחות הוצאות</div></div>
-      <div class="tile"><div class="k">שיעור חיסכון</div><div class="v">${pct(rate)}</div><div class="d">מתוך ההכנסות</div></div>
-    </div>
-    <div class="card"><h2>צרכים מול מותרות</h2>${splitBar(R.need,R.want)}</div>
-    <div class="card">
-      <h2>הוצאות לפי קטגוריה</h2>
-      <div class="hint">לחצי על קטגוריה כדי לראות את הפירוט. החץ משווה לחודש הקודם.</div>
-      ${groupsHtml.length? groupsHtml.map(x=>{
-        const items = x.G ? Object.entries(x.G.items).sort((a,b)=>b[1]-a[1]) : [];
-        return `<div class="grp" data-grp>
-          <button class="grp-head" type="button">
-            <span class="n">${esc(x.g.name)}</span>
-            <span class="kind ${KIND[x.g.kind].cls}">${KIND[x.g.kind].label}</span>
-            <b>${M(x.tot)}</b><span class="chev">▼</span>
-          </button>
-          <div class="bar-track"><div class="bar-fill" style="width:${x.tot/maxTot*100}%;background:${KIND[x.g.kind].color}"></div></div>
-          <div class="delta muted">${deltaTxt(x.tot,x.prev,false)}</div>
-          <ul class="items">${items.map(([n,v])=>`<li><span>${esc(n)}</span>${M(v)}</li>`).join('') || '<li>אין הוצאות החודש</li>'}</ul>
-        </div>`;}).join('') : '<div class="empty">אין הוצאות בחודש הזה</div>'}
-    </div>
-    ${incomeItems.length?`<div class="card"><h2>הכנסות לפי מקור</h2><ul class="items" style="display:block">${incomeItems.map(([n,v])=>`<li><span>${esc(n)}</span>${M(v)}</li>`).join('')}</ul></div>`:''}
-    <div class="card">
-      <h2>כל התנועות בחודש (${R.entries.length})</h2>
-      <div class="list">${R.entries.length? R.entries.map(entryRow).join('') : '<div class="empty">אין תנועות</div>'}</div>
-    </div>
-    <div class="add-row">
-      <button class="add-btn add-exp" type="button" data-add="expense"><span class="ic">−</span>הוצאה</button>
-      <button class="add-btn add-inc" type="button" data-add="income"><span class="ic">+</span>הכנסה</button>
-    </div>`;
+    <div><section class="sec">
+      <h2>כל התנועות</h2>
+      ${R.entries.length? entryList(R.entries) : `<p class="empty">אין תנועות ב${MONTHS[m]} ${y}. כל מה שתרשמי עכשיו מהמסך הזה יירשם בחודש הזה.</p>`}
+    </section></div></div>`;
+  animateGlass('hero', el);
 }
-function deltaTxt(cur, prev, upIsGood){
-  if(!prev && !cur) return 'כמו בחודש הקודם';
-  if(!prev) return 'לא היה בחודש הקודם';
+function deltaTxt(cur, prev, upIsGood, prevName){
+  if(!prev) return cur ? 'לא היה ב'+prevName : 'כמו ב'+prevName;
   const d = (cur-prev)/prev;
-  if(Math.abs(d)<0.005) return '= כמו בחודש הקודם';
-  const up = d>0, good = upIsGood?up:!up;
-  return `<span class="${good?'pos':'neg'}">${up?'▲':'▼'} ${Math.abs(Math.round(d*100))}%</span> לעומת החודש הקודם`;
+  if(Math.abs(d)<0.005) return 'כמו ב'+prevName;
+  const up = d>0;
+  return `<span class="${up===upIsGood?'pos':'neg'}">${Math.max(1,Math.abs(Math.round(d*100)))}% ${up?'יותר':'פחות'}</span> מ${prevName}`;
 }
 
 /* ================= שנה ================= */
 function renderYear(){
   const y = V.yy, A = yearAgg(y);
-  const inc=sum(A.income), exp=sum(A.expense), bal=inc-exp, need=sum(A.need), want=sum(A.want);
+  const inc=sum(A.income), exp=sum(A.expense), bal=inc-exp;
   const act = A.active.filter(Boolean).length || 1;
   const el = document.getElementById('v-year');
+  const fact=(k,v,cmp)=>`<div><dt>${k}</dt><dd>${v}</dd><dd class="cmp">${cmp||''}</dd></div>`;
+  const val=Math.abs(bal), len=money(val,{round:1}).length;
   el.innerHTML = `
-    <div class="period">
-      <button class="icon-btn" type="button" data-ynav="-1" aria-label="שנה קודמת">›</button>
-      <div class="name">שנת ${y}</div>
-      <button class="icon-btn" type="button" data-ynav="1" aria-label="שנה הבאה">‹</button>
+    <div class="hero hero-year">
+      ${A.count?`<p class="hero-lead">${bal>=0?'נשאר ב-'+y:'חריגה ב-'+y}</p>
+      <p class="hero-num${len>8?' mid':''}">${M(val,{round:1})}</p>`:`<p class="hero-lead">${y} עוד ריקה</p>`}
+      <div class="shelf">${MONTHS.map((mn,i)=>`<button type="button" data-gomonth="${i}" class="${A.active[i]?'':'void'}" aria-label="${mn}: ${A.active[i]?`הכנסות ${money(A.income[i])}, הוצאות ${money(A.expense[i])}`:'אין נתונים'}">${glassHtml(A.income[i],A.need[i],A.want[i])}<span aria-hidden="true">${mn.slice(0,3)}</span></button>`).join('')}</div>
+      <div class="shelf-key"><span><i class="sw sw-want"></i>מותרות</span><span><i class="sw sw-need"></i>צרכים</span><span>כוס מלאה היא כל ההכנסה של החודש</span></div>
     </div>
-    <div class="tiles four">
-      <div class="tile"><div class="k">סה"כ הכנסות</div><div class="v">${M(inc,{round:1})}</div><div class="d">ממוצע לחודש ${M(inc/act,{round:1})}</div></div>
-      <div class="tile"><div class="k">סה"כ הוצאות</div><div class="v">${M(exp,{round:1})}</div><div class="d">ממוצע לחודש ${M(exp/act,{round:1})}</div></div>
-      <div class="tile"><div class="k">חיסכון שנתי</div><div class="v ${bal>=0?'pos':'neg'}">${M(bal,{round:1})}</div><div class="d">${A.balance.filter((v,i)=>A.active[i]&&v<0).length} חודשים במינוס</div></div>
-      <div class="tile"><div class="k">שיעור חיסכון</div><div class="v">${pct(inc?bal/inc:NaN)}</div><div class="d">לא כולל פנסיה וקרן השתלמות</div></div>
-    </div>
-    <div class="layout-2">
-      <div class="card">
+    ${A.count?`<div class="cols"><section class="sec">
+      <h2>סיכום השנה</h2>
+      <dl class="facts">
+        ${fact('הכנסות', M(inc,{round:1}), 'בממוצע '+M(inc/act,{round:1})+' לחודש')}
+        ${fact('הוצאות', M(exp,{round:1}), 'בממוצע '+M(exp/act,{round:1})+' לחודש')}
+        ${fact('חיסכון', '<span class="num">'+pct(inc?bal/inc:NaN)+'</span>', 'לא כולל פנסיה וקרן השתלמות')}
+      </dl>
+    </section>
+    <section class="sec">
+      <h2>מה רואים השנה</h2>
+      ${insights(A)}
+    </section></div>`:''}
+    <div class="cols charts">
+      <section class="sec">
         <h2>הכנסות מול הוצאות</h2>
         <div class="chart-wrap" id="ch1"></div>
-      </div>
-      <div class="card">
-        <h2>צרכים ומותרות לאורך השנה</h2>
+      </section>
+      <section class="sec">
+        <h2>צרכים ומותרות</h2>
         <div class="chart-wrap" id="ch2"></div>
-      </div>
+      </section>
     </div>
-    <div class="card" style="margin-top:14px">
-      <h2>תובנות</h2>
-      ${insights(A, y)}
-    </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
-        <h2 style="margin:0">הטבלה המלאה</h2>
-        <button class="btn primary" type="button" data-export>פתיחה באקסל ⤓</button>
-      </div>
-      <div class="tbl-wrap">${yearTable(A)}</div>
-    </div>`;
+    <section class="sec">
+      <div class="sec-head"><h2>הטבלה המלאה</h2><button class="btn primary" type="button" data-export>${ic('download')}הורדה לאקסל</button></div>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="הטבלה המלאה">${yearTable(A)}</div>
+    </section>`;
   barChart(document.getElementById('ch1'), {
     series:[{name:'הכנסות', color:'var(--s1)', values:A.income},{name:'הוצאות', color:'var(--s2)', values:A.expense}],
     mode:'grouped', extraRows: i => [['מאזן', A.balance[i]]]
@@ -572,31 +757,30 @@ function renderYear(){
     mode:'stacked', extraRows: i => [['סה"כ', A.expense[i]]]
   });
 }
-function insights(A, y){
+function insights(A){
   const out=[];
   const act = A.active.map((a,i)=>a?i:-1).filter(i=>i>=0);
-  if(!act.length) return '<div class="empty">אין נתונים לשנה הזו עדיין</div>';
-  // החודש היקר ביותר
-  let maxI = act.reduce((b,i)=>A.expense[i]>A.expense[b]?i:b, act[0]);
-  out.push(`החודש עם ההוצאות הגבוהות ביותר: <b>${MONTHS[maxI]}</b> (${M(A.expense[maxI],{round:1})}).`);
-  // הקטגוריה הגדולה
-  const g = S.cats.filter(c=>c.type==='expense').map(c=>({c, t: A.groups[c.id]?sum(A.groups[c.id].total):0})).sort((a,b)=>b.t-a.t)[0];
   const exp = sum(A.expense);
-  if(g && g.t) out.push(`הקטגוריה הגדולה ביותר: <b>${esc(g.c.name)}</b> — ${pct(g.t/exp)} מההוצאות.`);
-  // הסעיף הגדול
-  let top=null; for(const [gid,G] of Object.entries(A.groups)){ const gg=groupOf(gid); if(!gg||gg.type!=='expense') continue; for(const [n,v] of Object.entries(G.items)){ const t=sum(v); if(!top||t>top.t) top={n,t}; } }
-  if(top) out.push(`הסעיף שעליו הכי הרבה כסף יוצא: <b>${esc(top.n)}</b> (${M(top.t,{round:1})} השנה).`);
-  const need=sum(A.need), want=sum(A.want);
-  if(exp) out.push(`מכל שקל שהוצא, <b>${pct(want/exp)}</b> הלך למותרות ו-${pct(need/exp)} לצרכים.`);
+  if(exp){
+    // החודש היקר ביותר
+    const maxI = act.reduce((b,i)=>A.expense[i]>A.expense[b]?i:b, act[0]);
+    out.push(`הכי הרבה כסף יצא ב<b>${MONTHS[maxI]}</b>: ${M(A.expense[maxI],{round:1})}.`);
+    // הקטגוריה הגדולה
+    const g = S.cats.filter(c=>c.type==='expense').map(c=>({c, t: A.groups[c.id]?sum(A.groups[c.id].total):0})).sort((a,b)=>b.t-a.t)[0];
+    if(g && g.t) out.push(`הקטגוריה הגדולה ביותר היא <b>${esc(g.c.name)}</b>, ${pct(g.t/exp)} מכל ההוצאות.`);
+    // הסעיף הגדול
+    let top=null; for(const [gid,G] of Object.entries(A.groups)){ const gg=groupOf(gid); if(!gg||gg.type!=='expense') continue; for(const [n,v] of Object.entries(G.items)){ const t=sum(v); if(!top||t>top.t) top={n,t}; } }
+    if(top) out.push(`הסעיף היקר ביותר הוא <b>${esc(top.n)}</b>: ${M(top.t,{round:1})} מתחילת השנה.`);
+    out.push(`מכל 100 שקלים שיצאו, <b>${Math.round(sum(A.want)/exp*100)}</b> הלכו למותרות.`);
+  }
   // מגמה: 3 חודשים אחרונים מול 3 קודמים
   if(act.length>=6){
-    const last=act.slice(-3), prev=act.slice(-6,-3);
-    const a=sum(last.map(i=>A.expense[i]))/3, b=sum(prev.map(i=>A.expense[i]))/3;
-    if(b){ const d=(a-b)/b; out.push(`ב-3 החודשים האחרונים ההוצאה החודשית הממוצעת ${d>0?'<span class="neg">עלתה ▲':'<span class="pos">ירדה ▼'} ${Math.abs(Math.round(d*100))}%</span> לעומת 3 החודשים שלפניהם.`); }
+    const a=sum(act.slice(-3).map(i=>A.expense[i]))/3, b=sum(act.slice(-6,-3).map(i=>A.expense[i]))/3;
+    if(b){ const p=Math.round((a-b)/b*100); out.push(p===0?'ההוצאות בשלושת החודשים האחרונים דומות לשלושה שלפניהם.':`בשלושת החודשים האחרונים יצא <b class="${p>0?'neg':'pos'}">${Math.abs(p)}% ${p>0?'יותר':'פחות'}</b> מאשר בשלושה שלפניהם.`); }
   }
   const minus = act.filter(i=>A.balance[i]<0);
-  out.push(minus.length? `חודשים במינוס: ${minus.map(i=>MONTHS[i]).join(', ')}.` : 'אף חודש לא הסתיים במינוס 👏');
-  return '<ul style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px">'+out.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+  out.push(minus.length? `חודשים שהסתיימו בחריגה: ${minus.map(i=>MONTHS[i]).join(', ')}.` : 'אף חודש לא הסתיים בחריגה.');
+  return '<ul class="notes">'+out.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
 }
 function yearTable(A){
   const act = A.active.filter(Boolean).length || 1;
@@ -608,7 +792,7 @@ function yearTable(A){
     for(const g of groups){
       const G = A.groups[g.id];
       const items = itemsForGroup(g, G?Object.keys(G.items):[]);
-      h += `<tr class="grpname"><td>${esc(g.name)}</td>${'<td></td>'.repeat(14)}</tr>`;
+      if(g.name!==title) h += `<tr class="grpname"><td>${esc(g.name)}</td>${'<td></td>'.repeat(14)}</tr>`;
       for(const it of items) h += row(esc(it), (G&&G.items[it])||zeros(), '', 'item');
     }
     h += row(totLabel, totArr, 'tot');
@@ -694,6 +878,7 @@ function barPath(x,y,w,h,r){ if(h<=0) return ''; r=Math.min(r,h,w/2); return `M$
 
 /* ================= הזנת תנועה (חלונית) ================= */
 let F = null;
+let formOpener = null;
 function openForm(type, entry){
   if(entry){
     const r = entry.recurringId ? recOf(entry.recurringId) : null;
@@ -706,8 +891,11 @@ function openForm(type, entry){
          recurringId:null, recurring:isFixedGroup(groupOf(g)), recTouched:false, recAll:true};
   }
   drawForm();
+  formOpener = document.activeElement;
+  document.getElementById('toast').classList.remove('show');
+  const sh = document.getElementById('sheet');
   document.getElementById('overlay').classList.add('show');
-  document.getElementById('sheet').classList.add('show');
+  sh.classList.add('show'); sh.scrollTop=0; sh.focus({preventScroll:true});
 }
 function defaultDate(){
   // אם היא מסתכלת על חודש אחר בלשונית "חודש" – ברירת המחדל היא אותו חודש
@@ -718,55 +906,60 @@ function closeForm(){
   document.getElementById('overlay').classList.remove('show');
   document.getElementById('sheet').classList.remove('show');
   F=null;
+  if(formOpener && formOpener.isConnected) formOpener.focus({preventScroll:true}); else document.activeElement && document.activeElement.blur();
+  formOpener=null;
 }
 function drawForm(){
   const sh = document.getElementById('sheet');
   const g = groupOf(F.groupId);
   const groups = S.cats.filter(c=>c.type===F.type);
-  const chipsFor = kind => groups.filter(c=>c.kind===kind).map(c=>`<button type="button" class="chip ${c.id===F.groupId?'on':''}" data-g="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+  const picks = kind => `<div class="picks">${groups.filter(c=>c.kind===kind).map(c=>`<button type="button" class="pick ${c.id===F.groupId?'on':'k-'+kind}" aria-pressed="${c.id===F.groupId}" data-g="${esc(c.id)}">${ic(groupIcon(c))}<span>${esc(c.name)}</span></button>`).join('')||'<span class="muted small">אין קטגוריות</span>'}</div>`;
   const items = g ? itemsForGroup(g, F.item?[F.item]:[]) : [];
   sh.innerHTML = `
-    <div class="grab"></div>
-    <h2>${F.id?'עריכת תנועה':'תנועה חדשה'}</h2>
+    <div class="sheet-head"><h2 id="sheetTitle">${F.id?'עריכת תנועה':F.type==='income'?'הכנסה חדשה':'הוצאה חדשה'}</h2><button class="icon-btn" type="button" data-close aria-label="סגירה בלי לשמור">${ic('x')}</button></div>
     <div class="seg">
-      <button type="button" class="${F.type==='expense'?'on':''}" data-type="expense">הוצאה</button>
-      <button type="button" class="${F.type==='income'?'on':''}" data-type="income">הכנסה</button>
+      <button type="button" class="${F.type==='expense'?'on':''}" aria-pressed="${F.type==='expense'}" data-type="expense">הוצאה</button>
+      <button type="button" class="${F.type==='income'?'on':''}" aria-pressed="${F.type==='income'}" data-type="income">הכנסה</button>
     </div>
+    <label class="amount"><span class="vh">סכום בשקלים</span><span aria-hidden="true">₪</span><input id="fAmount" inputmode="decimal" placeholder="&rlm;כמה?&rlm;" value="${esc(F.amount)}" autocomplete="off" maxlength="11"></label>
     ${F.type==='expense' ? `
-      <div class="chip-label">צרכים (הוצאות חיוניות)</div><div class="chips">${chipsFor('need')||'<span class="muted small">אין קטגוריות</span>'}</div>
-      <div class="chip-label">מותרות (רצונות)</div><div class="chips">${chipsFor('want')||'<span class="muted small">אין קטגוריות</span>'}</div>`
-      : `<div class="chip-label">קטגוריה</div><div class="chips">${chipsFor('income')}</div>`}
-    ${g ? `<div class="chip-label">סעיף ב"${esc(g.name)}"</div>
-      <div class="chips">${items.map(it=>`<button type="button" class="chip ${it===F.item?'on':''}" data-item="${esc(it)}">${esc(it)}</button>`).join('')}
-        ${F.adding ? '' : '<button type="button" class="chip add" data-additem>+ סעיף חדש</button>'}</div>
-      ${F.adding ? `<div class="inline-add"><input class="input" id="newItem" placeholder="שם הסעיף החדש" maxlength="40"><button class="btn primary" type="button" data-saveitem>הוספה</button><button class="btn" type="button" data-cancelitem>ביטול</button></div>`:''}` : ''}
-    <label class="field" style="margin-top:16px"><span>סכום (₪)</span>
-      <input class="input amount-input" id="fAmount" inputmode="decimal" placeholder="0" value="${esc(F.amount)}" autocomplete="off"></label>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="chip-label"><span class="sw sw-need"></span>צרכים</div>${picks('need')}
+      <div class="chip-label"><span class="sw sw-want"></span>מותרות</div>${picks('want')}`
+      : groups.length>1 ? `<div class="chip-label">קטגוריה</div>${picks('income')}` : ''}
+    ${g ? `<div class="chip-label">${F.type==='income'?'מאיפה נכנס?':'על מה?'}</div>
+      <div class="chips">${items.map(it=>`<button type="button" class="chip ${it===F.item?'on':''}" aria-pressed="${it===F.item}" data-item="${esc(it)}">${esc(it)}</button>`).join('')}
+        ${F.adding ? '' : '<button type="button" class="chip add" data-additem>סעיף חדש</button>'}</div>
+      ${F.adding ? `<div class="inline-add"><input class="input" id="newItem" placeholder="שם הסעיף" aria-label="שם הסעיף החדש" maxlength="40"><button class="btn primary" type="button" data-saveitem>הוספה</button><button class="btn" type="button" data-cancelitem>ביטול</button></div>`:''}` : ''}
+    <div class="two" style="margin-top:20px">
       <label class="field"><span>תאריך</span><input class="input" type="date" id="fDate" value="${esc(F.date)}"></label>
-      <label class="field"><span>הערה (לא חובה)</span><input class="input" id="fNote" value="${esc(F.note)}" maxlength="80"></label>
+      <label class="field"><span>הערה, אם רוצים</span><input class="input" id="fNote" value="${esc(F.note)}" maxlength="80" autocomplete="off"></label>
     </div>
     ${recHtml()}
-    <div id="fErr" class="neg small" style="min-height:18px;margin-bottom:6px"></div>
-    <button class="btn primary block" type="button" data-save style="padding:14px;font-size:17px">${F.id?'שמירת שינויים':'שמירה'}</button>
-    <div class="btn-row" style="margin-top:8px">
-      ${F.id?'<button class="btn danger" type="button" data-del style="flex:1">מחיקה</button>':''}
-      <button class="btn" type="button" data-close style="flex:1">ביטול</button>
+    <div class="sheet-foot">
+      <div id="fErr" class="err" role="alert"></div>
+      <div class="btn-row">
+        <button class="btn primary" type="button" data-save>${F.id?'שמירת השינויים':F.type==='income'?'שמירת ההכנסה':'שמירת ההוצאה'}</button>
+        ${F.id?'<button class="btn danger" type="button" data-del>מחיקה</button>':''}
+      </div>
     </div>`;
+  sizeAmount();
   if(F.adding){ const ni=document.getElementById('newItem'); ni.focus(); ni.addEventListener('keydown',e=>{ if(e.key==='Enter') addItemFromForm(); }); }
 }
+// רוחב השדה עוקב אחרי המספר, כדי שהסכום יישאר ממורכז
+function sizeAmount(){ const a=document.getElementById('fAmount'); if(a) a.style.width = a.value ? (a.value.length+.4)+'ch' : '4.6ch'; }
 function recHtml(){
   if(F.recurringId){
     const r=recOf(F.recurringId);
     const stopped = r.endYM && r.endYM<=curYM();
     return `<div class="rec-info">
-      <div><b>🔁 תנועה חוזרת</b> <span class="muted small">· כל חודש מאז ${ymLabel(r.startYM)}${r.endYM?' עד '+ymLabel(r.endYM):''}</span></div>
-      ${stopped?'':`<label><input type="checkbox" id="fRecAll" ${F.recAll?'checked':''}> לעדכן את השינוי גם לחודשים הבאים</label>
-      <button class="btn danger" type="button" data-stoprec style="padding:8px 12px;font-size:14px">הפסקה: לא לרשום יותר מהחודש הבא</button>`}
+      <b>${ic('repeat')}חוזר כל חודש</b>
+      <span class="muted small">מאז ${ymLabel(r.startYM)}${r.endYM?' ועד '+ymLabel(r.endYM):''}</span>
+      ${stopped?'':`<label><input type="checkbox" id="fRecAll" ${F.recAll?'checked':''}><span>לשנות גם בחודשים הבאים</span></label>
+      <button class="link danger" type="button" data-stoprec>להפסיק לרשום מהחודש הבא</button>`}
     </div>`;
   }
   return `<label class="rec-box ${F.recurring?'on':''}"><input type="checkbox" id="fRec" ${F.recurring?'checked':''}>
-    <span><span class="rt">חוזר כל חודש</span><br><span class="muted small">${F.id?'להפוך לתנועה קבועה שתירשם':'יירשם אוטומטית'} גם בכל החודשים הבאים, באותו יום בחודש</span></span></label>`;
+    <span><span class="rt">חוזר כל חודש</span><span class="muted small">יירשם לבד גם בחודשים הבאים, באותו יום בחודש</span></span></label>`;
 }
 function syncFormFields(){
   const a=document.getElementById('fAmount'), d=document.getElementById('fDate'), n=document.getElementById('fNote');
@@ -774,6 +967,7 @@ function syncFormFields(){
   if(a) F.amount=a.value; if(d) F.date=d.value; if(n) F.note=n.value;
   if(rc) F.recurring=rc.checked; if(ra) F.recAll=ra.checked;
 }
+document.getElementById('sheet').addEventListener('input', e=>{ if(e.target.id==='fAmount') sizeAmount(); });
 document.getElementById('sheet').addEventListener('change', e=>{
   if(!F) return;
   if(e.target.id==='fRec'){ F.recurring=e.target.checked; F.recTouched=true; e.target.closest('.rec-box').classList.toggle('on', F.recurring); }
@@ -812,8 +1006,8 @@ function saveForm(){
   const err=document.getElementById('fErr');
   const amount=parseAmount(F.amount);
   if(!F.groupId) return err.textContent='בחרי קטגוריה';
-  if(!F.item) return err.textContent='בחרי סעיף';
-  if(!(amount>0)) return err.textContent='הזיני סכום';
+  if(!F.item) return err.textContent=F.type==='income'?'בחרי מאיפה נכנס הכסף':'בחרי על מה ההוצאה';
+  if(!(amount>0)) return err.textContent='כתבי את הסכום';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)) return err.textContent='בחרי תאריך';
   const t=Date.now();
   const fields = {type:F.type, groupId:F.groupId, item:F.item, amount, note:F.note.trim()};
@@ -835,13 +1029,13 @@ function saveForm(){
     }else msg='עודכן רק בחודש הזה';
   }else if(F.id){
     const e=S.entries.find(x=>x.id===F.id);
-    if(F.recurring){ e.deleted=true; e.updatedAt=t; newRec(); msg='מעכשיו התנועה נרשמת כל חודש 🔁'; }
+    if(F.recurring){ e.deleted=true; e.updatedAt=t; newRec(); msg='מעכשיו התנועה נרשמת כל חודש'; }
     else { Object.assign(e, fields, {date:F.date, updatedAt:t}); msg='התנועה עודכנה'; }
   }else if(F.recurring){
-    newRec(); msg=`נשמר כתנועה חוזרת 🔁: ${F.item} ${money(amount)} כל חודש`;
+    newRec(); msg=`נשמר: ${F.item}, ${money(amount)} כל חודש`;
   }else{
     S.entries.push(Object.assign({id:uid(), date:F.date, createdAt:t, updatedAt:t, deleted:false}, fields));
-    msg=`נשמר: ${F.item} ${money(amount)}`;
+    msg=`נשמר: ${F.item}, ${money(amount)}`;
   }
   S.last = S.last||{}; S.last[F.type]=F.groupId;
   saveState(); closeForm(); render(); toast(msg); scheduleSync();
@@ -853,15 +1047,19 @@ function deleteEntry(id){
 }
 
 /* ================= אירועים כלליים ================= */
-document.getElementById('main').addEventListener('click', e=>{
+function onAction(e){
   const t=e.target.closest('button'); if(!t) return;
   if(t.dataset.add) openForm(t.dataset.add);
   else if(t.dataset.edit){ const en=S.entries.find(x=>x.id===t.dataset.edit); if(en) openForm(en.type,en); }
   else if(t.dataset.mnav){ let m=V.m+(+t.dataset.mnav), y=V.y; if(m<0){m=11;y--;} if(m>11){m=0;y++;} V.m=m; V.y=y; render(); }
   else if(t.dataset.ynav){ V.yy+=(+t.dataset.ynav); render(); }
-  else if(t.classList.contains('grp-head')) t.closest('.grp').classList.toggle('open');
-  else if('export' in t.dataset) exportExcel();
-});
+  else if(t.dataset.gomonth){ V.y=V.yy; V.m=+t.dataset.gomonth; setView('month'); }
+  else if(t.dataset.goto){ V.y=now.getFullYear(); V.m=now.getMonth(); setView(t.dataset.goto); }
+  else if(t.classList.contains('grp-head')) t.setAttribute('aria-expanded', t.closest('.grp').classList.toggle('open'));
+  else if('export' in t.dataset && V.view!=='settings') exportExcel();
+}
+document.getElementById('main').addEventListener('click', onAction);
+document.getElementById('top').addEventListener('click', onAction);
 
 let toastTimer;
 function toast(msg, actLabel, act){
@@ -873,60 +1071,57 @@ function toast(msg, actLabel, act){
 
 /* ================= הגדרות ================= */
 function touchCats(){ S.catsUpdatedAt=Date.now(); saveState(); scheduleSync(); }
+const openCats = new Set(); // אילו קטגוריות פתוחות בהגדרות, כדי שלא ייסגרו אחרי כל שינוי
 function renderSettings(){
   const el=document.getElementById('v-settings');
-  const grpCard = g => `<div class="set-grp" data-gid="${esc(g.id)}">
-      <div class="set-grp-head"><b>${esc(g.name)}</b><span class="kind-tag ${KIND[g.kind].cls}">${KIND[g.kind].label}</span>
-        <button class="mini" type="button" data-renameg>שינוי שם</button>${g.type==='expense'?'<button class="mini" type="button" data-kindg>העברה ל'+(g.kind==='need'?'מותרות':'צרכים')+'</button>':''}<button class="mini" type="button" data-delg>מחיקה</button></div>
-      ${g.items.map((it,i)=>`<div class="set-item"><span>${esc(it)}</span><button class="mini" type="button" data-renamei="${i}">שינוי שם</button><button class="mini" type="button" data-deli="${i}">הסרה</button></div>`).join('') || '<div class="muted small">אין סעיפים עדיין</div>'}
-      <div class="inline-add"><input class="input" placeholder="סעיף חדש…" maxlength="40" data-newi><button class="btn" type="button" data-addi>הוספה</button></div>
-    </div>`;
-  el.innerHTML = `
-    <div class="card">
-      <h2>פתיחה באקסל</h2>
-      <div class="hint">מוריד קובץ אקסל מלא: גיליון לכל שנה בפורמט של הטבלה שלך (חודשים, ממוצע, סה"כ, תמונת מצב) + גיליון של כל התנועות.</div>
-      <button class="btn primary block" type="button" data-export>הורדת קובץ אקסל ⤓</button>
-    </div>
-    <div class="card">
-      <h2>קטגוריות וסעיפים</h2>
-      <div class="hint">כאן אפשר להוסיף, לשנות או להסיר סעיפים. הסרת סעיף לא מוחקת תנועות שכבר הוזנו.</div>
-      <h3>הכנסות</h3>${S.cats.filter(g=>g.type==='income').map(grpCard).join('')}
-      <h3 style="margin-top:14px">צרכים</h3>${S.cats.filter(g=>g.kind==='need').map(grpCard).join('')}
-      <h3 style="margin-top:14px">מותרות</h3>${S.cats.filter(g=>g.kind==='want').map(grpCard).join('')}
-      <div class="set-grp" style="border-style:dashed">
-        <b>קטגוריה חדשה</b>
-        <div class="inline-add"><input class="input" id="newGName" placeholder="למשל: מותרויות קבועות" maxlength="40">
-          <select class="input" id="newGKind" style="max-width:120px"><option value="need">צרכים</option><option value="want">מותרות</option><option value="income">הכנסה</option></select>
-          <button class="btn" type="button" data-addg>הוספה</button></div>
+  const cat = g => `<details class="cat" data-gid="${esc(g.id)}" ${openCats.has(g.id)?'open':''}>
+      <summary><span class="ico k-${g.kind}">${ic(groupIcon(g))}</span><span class="mid">${esc(g.name)}<small>${g.items.length===0?'אין סעיפים עדיין':g.items.length===1?'סעיף אחד':g.items.length+' סעיפים'}</small></span>${ic('down','chev')}</summary>
+      <div class="cat-body">
+        ${g.items.map((it,i)=>`<div class="row"><span class="mid">${esc(it)}</span><button class="icon-btn" type="button" data-renamei="${i}" aria-label="שינוי השם של ${esc(it)}">${ic('pencil')}</button><button class="icon-btn" type="button" data-deli="${i}" aria-label="הסרת ${esc(it)}">${ic('x')}</button></div>`).join('')}
+        <div class="inline-add"><input class="input" placeholder="סעיף חדש" aria-label="סעיף חדש ב${esc(g.name)}" maxlength="40" data-newi><button class="btn" type="button" data-addi>הוספה</button></div>
+        <div class="cat-acts"><button class="link" type="button" data-renameg>שינוי שם</button>${g.type==='expense'?`<button class="link" type="button" data-kindg>העברה ל${g.kind==='need'?'מותרות':'צרכים'}</button>`:''}<button class="link danger" type="button" data-delg>מחיקה</button></div>
       </div>
-    </div>
-    <div class="card">
-      <h2>סנכרון בין טלפון ומחשב</h2>
-      <div class="hint">בלי סנכרון, הנתונים נשמרים רק במכשיר הזה. כדי לראות אותם גם במחשב (ולגבות אותם), מדביקים כאן כתובת של Google Sheet מחובר – ההוראות בקובץ ההסבר.</div>
-      <label class="field"><span>כתובת סנכרון (Google Apps Script)</span><input class="input" id="syncUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.syncUrl)}"></label>
-      <div class="btn-row"><button class="btn primary" type="button" data-savesync>שמירה וסנכרון</button>${S.syncUrl?'<button class="btn" type="button" data-unsync>ניתוק</button>':''}</div>
-      <div class="hint" id="syncInfo">${S.lastSync?'סנכרון אחרון: '+new Date(S.lastSync).toLocaleString('he-IL'):''}</div>
-    </div>
-    <div class="card">
-      <h2>🔁 תנועות חוזרות</h2>
-      <div class="hint">תנועות שנרשמות אוטומטית בכל חודש. כדי להוסיף אחת, מסמנים "חוזר כל חודש" בזמן ההזנה (בהוצאות קבועות זה מסומן מראש). כדי לשנות סכום, פותחים את התנועה של החודש ברשימה ועורכים.</div>
+    </details>`;
+  const urlField = `<label class="field"><span>כתובת הסנכרון</span><input class="input" id="syncUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.syncUrl)}"></label>`;
+  el.innerHTML = `
+    <section class="sec">
+      <h2>סנכרון</h2>
+      ${S.syncUrl ? `<p class="hint">הנתונים נשמרים גם ב-Google Sheets, וכל מכשיר שמחובר לאותה כתובת רואה אותם. <span id="syncInfo">${S.lastSync?'סונכרן לאחרונה ב-'+new Date(S.lastSync).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':''}</span></p>
+        <button class="btn primary" type="button" data-savesync>סנכרון עכשיו</button>
+        <details class="fold"><summary>כתובת הסנכרון${ic('down','chev')}</summary>${urlField}<button class="link danger" type="button" data-unsync>ניתוק הסנכרון</button></details>`
+      : `<p class="hint">כרגע הנתונים שמורים רק במכשיר הזה. כדי לראות אותם גם במחשב, מדביקים כאן את הכתובת של Google Sheets.</p>
+        ${urlField}<button class="btn primary" type="button" data-savesync style="margin-top:10px">שמירה וסנכרון</button>`}
+    </section>
+    <section class="sec">
+      <h2>תנועות שחוזרות כל חודש</h2>
       ${recList()}
-    </div>
-    <div class="card">
-      <h2>גיבוי</h2>
-      <div class="hint">קובץ גיבוי מאפשר להעביר את כל הנתונים למכשיר אחר, גם בלי סנכרון.</div>
-      <div class="btn-row"><button class="btn" type="button" data-backup>הורדת גיבוי</button><button class="btn" type="button" data-restore>טעינת גיבוי</button></div>
-    </div>
-    <div class="card">
-      <h2>להוסיף למסך הבית</h2>
-      <div class="hint"><b>אייפון:</b> בספארי, כפתור השיתוף ⬆ ← "הוספה למסך הבית".<br><b>אנדרואיד:</b> בכרום, תפריט ⋮ ← "הוספה למסך הבית".</div>
-    </div>`;
+    </section>
+    <section class="sec">
+      <h2>קטגוריות וסעיפים</h2>
+      <h3 class="sub"><span class="sw sw-need"></span>צרכים</h3>${S.cats.filter(g=>g.kind==='need').map(cat).join('')}
+      <h3 class="sub"><span class="sw sw-want"></span>מותרות</h3>${S.cats.filter(g=>g.kind==='want').map(cat).join('')}
+      <h3 class="sub"><span class="sw" style="background:var(--s1)"></span>הכנסות</h3>${S.cats.filter(g=>g.type==='income').map(cat).join('')}
+      <h3 class="sub">קטגוריה חדשה</h3>
+      <div class="new-cat"><input class="input" id="newGName" placeholder="למשל: מותרויות קבועות" aria-label="שם הקטגוריה החדשה" maxlength="40">
+        <select class="input" id="newGKind" aria-label="סוג הקטגוריה"><option value="need">צרכים</option><option value="want">מותרות</option><option value="income">הכנסה</option></select>
+        <button class="btn" type="button" data-addg>הוספת הקטגוריה</button></div>
+    </section>
+    <section class="sec">
+      <h2>אקסל וגיבוי</h2>
+      <p class="hint">קובץ האקסל כולל גיליון לכל שנה, כמו הטבלה שלך, וגיליון עם כל התנועות. קובץ הגיבוי נועד להעברת הנתונים למכשיר אחר.</p>
+      <div class="btn-row"><button class="btn primary" type="button" data-export>${ic('download')}הורדה לאקסל</button><button class="btn" type="button" data-backup>הורדת גיבוי</button><button class="btn" type="button" data-restore>טעינת גיבוי</button></div>
+    </section>
+    <section class="sec">
+      <h2>הוספה למסך הבית</h2>
+      <p class="hint"><b>באייפון:</b> פותחים בספארי, לוחצים על כפתור השיתוף ובוחרים "הוספה למסך הבית".<br><b>באנדרואיד:</b> פותחים בכרום, לוחצים על שלוש הנקודות ובוחרים "הוספה למסך הבית".</p>
+    </section>`;
 }
+document.getElementById('v-settings').addEventListener('toggle', e=>{ const id=e.target.dataset && e.target.dataset.gid; if(id) openCats[e.target.open?'add':'delete'](id); }, true);
 function recList(){
   const cur=curYM();
   const act=(S.recurring||[]).filter(r=>!r.deleted && !(r.endYM && r.endYM<cur));
-  if(!act.length) return '<div class="muted small">אין עדיין תנועות חוזרות</div>';
-  return act.map(r=>`<div class="set-item"><span><b>${esc(r.item)}</b> <span class="muted small">· ${esc(groupName(r.groupId))} · ${r.type==='income'?'+':''}${money(r.amount)} · ב-${r.day} לחודש${r.endYM?' · עד '+ymLabel(r.endYM):''}</span></span>${r.endYM?'':`<button class="mini" type="button" data-stoprecid="${esc(r.id)}">הפסקה</button>`}</div>`).join('');
+  if(!act.length) return '<p class="hint">עוד אין כאלה. מסמנים "חוזר כל חודש" כשרושמים הוצאה או הכנסה, ומאז היא נרשמת לבד.</p>';
+  return act.map(r=>`<div class="row"><span class="mid">${esc(r.item)}<small>${M(r.amount)} ב-${r.day} לחודש${r.endYM?', עד '+ymLabel(r.endYM):''}</small></span>${r.endYM?'':`<button class="link danger" type="button" data-stoprecid="${esc(r.id)}">הפסקה</button>`}</div>`).join('');
 }
 document.getElementById('v-settings').addEventListener('click', e=>{
   const t=e.target.closest('button'); if(!t) return;
